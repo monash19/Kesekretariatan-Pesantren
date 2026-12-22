@@ -3,7 +3,7 @@ const APP = {
   name: 'SIM Santri Al-Hadi',
   timezone: 'Asia/Jakarta',
   sheets: {
-    MASTER_SANTRI:['ID_SANTRI','NOMOR_INDUK','NAMA_LENGKAP','NIK','NO_KK','NISN_NIM','TEMPAT_LAHIR','TANGGAL_LAHIR','JENIS_KELAMIN','ANAK_KE','JUMLAH_SAUDARA','STATUS_KELUARGA','NO_WA_SANTRI','EMAIL','RT','RW','DUSUN','DESA','KECAMATAN','KABUPATEN','PROVINSI','KODE_POS','ALAMAT','RIWAYAT_PENYAKIT','UKURAN_BAJU','BERKAS_KK','BERKAS_KTP_KTM','PERNYATAAN_SETUJU','NAMA_PENANDA_TANGAN','TANGGAL_PERNYATAAN','TANGGAL_DAFTAR','STATUS_SANTRI','TANGGAL_STATUS','CREATED_AT','UPDATED_AT','UPDATED_BY'],
+    MASTER_SANTRI:['ID_SANTRI','NOMOR_INDUK','NAMA_LENGKAP','NIK','NO_KK','NISN_NIM','TEMPAT_LAHIR','TANGGAL_LAHIR','JENIS_KELAMIN','ANAK_KE','JUMLAH_SAUDARA','STATUS_KELUARGA','NO_WA_SANTRI','EMAIL','RT','RW','DUSUN','DESA','KECAMATAN','KABUPATEN','PROVINSI','KODE_POS','ALAMAT','RIWAYAT_PENYAKIT','UKURAN_BAJU','BERKAS_KK','BERKAS_KTP_KTM','PERNYATAAN_SETUJU','NAMA_PENANDA_TANGAN','TANGGAL_PERNYATAAN','DOCUMENT_FILE_ID','DOCUMENT_URL','DOCUMENT_NAME','TANGGAL_DAFTAR','STATUS_SANTRI','TANGGAL_STATUS','CREATED_AT','UPDATED_AT','UPDATED_BY'],
     DATA_KELUARGA:['ID_KELUARGA','ID_SANTRI','NAMA_AYAH','PEKERJAAN_AYAH','PENGHASILAN_AYAH','WA_AYAH','NAMA_IBU','PEKERJAAN_IBU','PENGHASILAN_IBU','WA_IBU','NAMA_WALI','HUBUNGAN_WALI','WA_WALI'],
     DATA_AKADEMIK:['ID_AKADEMIK','ID_SANTRI','STATUS_PENDIDIKAN','NAMA_KAMPUS','FAKULTAS','PROGRAM_STUDI','SEMESTER','TAHUN_MASUK','ORGANISASI','KEAHLIAN'],
     DATA_KEPESANTRENAN:['ID_KEPESANTRENAN','ID_SANTRI','STATUS_TINGGAL','PROGRAM_SANTRI','TANGGAL_MASUK','GEDUNG_ID','KAMAR_ID'],
@@ -201,7 +201,7 @@ function getStudentForEdit(token,id){
   const f=rows_('DATA_KELUARGA').find(x=>String(x.ID_SANTRI)===String(id))||{};
   const a=rows_('DATA_AKADEMIK').find(x=>String(x.ID_SANTRI)===String(id))||{};
   const p=rows_('DATA_KEPESANTRENAN').find(x=>String(x.ID_SANTRI)===String(id))||{};
-  return {id:s.ID_SANTRI,nomorInduk:s.NOMOR_INDUK,nama:s.NAMA_LENGKAP,nik:s.NIK,noKK:s.NO_KK,nisn:s.NISN_NIM,tempatLahir:s.TEMPAT_LAHIR,tanggalLahir:s.TANGGAL_LAHIR,jenisKelamin:s.JENIS_KELAMIN,anakKe:s.ANAK_KE,jumlahSaudara:s.JUMLAH_SAUDARA,statusKeluarga:s.STATUS_KELUARGA,wa:s.NO_WA_SANTRI,email:s.EMAIL,rt:s.RT,rw:s.RW,dusun:s.DUSUN,desa:s.DESA,kecamatan:s.KECAMATAN,kabupaten:s.KABUPATEN,provinsi:s.PROVINSI,kodePos:s.KODE_POS,alamat:s.ALAMAT,riwayatPenyakit:s.RIWAYAT_PENYAKIT,ukuranBaju:s.UKURAN_BAJU,berkasKK:s.BERKAS_KK==='YA',berkasKtpKtm:s.BERKAS_KTP_KTM==='YA',pernyataanSetuju:s.PERNYATAAN_SETUJU==='YA',penandatangan:s.NAMA_PENANDA_TANGAN,tanggalPernyataan:s.TANGGAL_PERNYATAAN,namaAyah:f.NAMA_AYAH,pekerjaanAyah:f.PEKERJAAN_AYAH,penghasilanAyah:f.PENGHASILAN_AYAH,waAyah:f.WA_AYAH,namaIbu:f.NAMA_IBU,pekerjaanIbu:f.PEKERJAAN_IBU,penghasilanIbu:f.PENGHASILAN_IBU,waIbu:f.WA_IBU,namaWali:f.NAMA_WALI,hubunganWali:f.HUBUNGAN_WALI,waWali:f.WA_WALI,statusPendidikan:a.STATUS_PENDIDIKAN,kampus:a.NAMA_KAMPUS,fakultas:a.FAKULTAS,prodi:a.PROGRAM_STUDI,semester:a.SEMESTER,tahunAkademik:a.TAHUN_MASUK,organisasi:a.ORGANISASI,keahlian:a.KEAHLIAN,statusTinggal:p.STATUS_TINGGAL,program:p.PROGRAM_SANTRI,tanggalMasuk:p.TANGGAL_MASUK};
+  return {id:s.ID_SANTRI,nomorInduk:s.NOMOR_INDUK,nama:s.NAMA_LENGKAP,nik:s.NIK,noKK:s.NO_KK,nisn:s.NISN_NIM,tempatLahir:s.TEMPAT_LAHIR,tanggalLahir:s.TANGGAL_LAHIR,jenisKelamin:s.JENIS_KELAMIN,anakKe:s.ANAK_KE,jumlahSaudara:s.JUMLAH_SAUDARA,statusKeluarga:s.STATUS_KELUARGA,wa:s.NO_WA_SANTRI,email:s.EMAIL,rt:s.RT,rw:s.RW,dusun:s.DUSUN,desa:s.DESA,kecamatan:s.KECAMATAN,kabupaten:s.KABUPATEN,provinsi:s.PROVINSI,kodePos:s.KODE_POS,alamat:s.ALAMAT,riwayatPenyakit:s.RIWAYAT_PENYAKIT,ukuranBaju:s.UKURAN_BAJU,berkasKK:s.BERKAS_KK==='YA',berkasKtpKtm:s.BERKAS_KTP_KTM==='YA',pernyataanSetuju:s.PERNYATAAN_SETUJU==='YA',penandatangan:s.NAMA_PENANDA_TANGAN,tanggalPernyataan:s.TANGGAL_PERNYATAAN,documentUrl:s.DOCUMENT_URL,documentName:s.DOCUMENT_NAME,namaAyah:f.NAMA_AYAH,pekerjaanAyah:f.PEKERJAAN_AYAH,penghasilanAyah:f.PENGHASILAN_AYAH,waAyah:f.WA_AYAH,namaIbu:f.NAMA_IBU,pekerjaanIbu:f.PEKERJAAN_IBU,penghasilanIbu:f.PENGHASILAN_IBU,waIbu:f.WA_IBU,namaWali:f.NAMA_WALI,hubunganWali:f.HUBUNGAN_WALI,waWali:f.WA_WALI,statusPendidikan:a.STATUS_PENDIDIKAN,kampus:a.NAMA_KAMPUS,fakultas:a.FAKULTAS,prodi:a.PROGRAM_STUDI,semester:a.SEMESTER,tahunAkademik:a.TAHUN_MASUK,organisasi:a.ORGANISASI,keahlian:a.KEAHLIAN,statusTinggal:p.STATUS_TINGGAL,program:p.PROGRAM_SANTRI,tanggalMasuk:p.TANGGAL_MASUK};
 }
 
 function getAlumniReport(token,year){
@@ -231,6 +231,24 @@ function searchStudents(token,q){
   return rows_('MASTER_SANTRI').filter(r=>!term||[r.NAMA_LENGKAP,r.NOMOR_INDUK,r.NISN_NIM].some(v=>String(v||'').toLowerCase().includes(term))).slice(0,500);
 }
 /** Nomor induk wajib diisi sesuai ketentuan resmi pesantren; tidak dibuat otomatis. */
+
+function saveStudentDocument_(upload, studentId){
+  if(!upload || !upload.data) return {};
+  const name=String(upload.name||'dokumen-santri').replace(/[\\/:*?"<>|#%{}[\]]/g,'_').slice(0,120);
+  const mime=String(upload.mimeType||'application/pdf');
+  const allowed=['application/pdf','image/jpeg','image/png'];
+  if(!allowed.includes(mime)) throw new Error('Dokumen harus berupa PDF, JPG, atau PNG.');
+  const bytes=Utilities.base64Decode(String(upload.data));
+  if(bytes.length>10*1024*1024) throw new Error('Ukuran dokumen maksimal 10 MB.');
+  const props=PropertiesService.getScriptProperties();
+  let folderId=props.getProperty('SANTRI_DOC_FOLDER_ID'), folder;
+  if(folderId){try{folder=DriveApp.getFolderById(folderId);}catch(e){folder=null;}}
+  if(!folder){folder=DriveApp.createFolder('SIM Santri Al-Hadi - Dokumen Santri');props.setProperty('SANTRI_DOC_FOLDER_ID',folder.getId());}
+  const blob=Utilities.newBlob(bytes,mime,studentId+'_'+name);
+  const file=folder.createFile(blob);
+  return {DOCUMENT_FILE_ID:file.getId(),DOCUMENT_URL:file.getUrl(),DOCUMENT_NAME:name};
+}
+
 function saveStudent(token,p){
   requireAdmin_(token); p=p||{};
   if(!/^\d{18}$/.test(String(p.nomorInduk||'').trim())) throw new Error('Nomor induk harus 18 digit: 12 digit NSPP + 2 digit tahun + 4 digit nomor urut.');
@@ -241,10 +259,11 @@ function saveStudent(token,p){
     const all=rows_('MASTER_SANTRI');
     if(all.some(r=>String(r.NOMOR_INDUK).trim().toLowerCase()===String(p.nomorInduk).trim().toLowerCase())) throw new Error('Nomor induk sudah terdaftar.');
     const now=new Date(),id=Utilities.getUuid();
+    const documentData=saveStudentDocument_(p.documentUpload,id);
     append_('MASTER_SANTRI',{ID_SANTRI:id,NOMOR_INDUK:String(p.nomorInduk).trim(),NAMA_LENGKAP:String(p.nama).trim(),
       NIK:p.nik||'',NO_KK:p.noKK||'',NISN_NIM:p.nisn||'',TEMPAT_LAHIR:p.tempatLahir||'',TANGGAL_LAHIR:p.tanggalLahir||'',
       JENIS_KELAMIN:p.jenisKelamin||'',ANAK_KE:p.anakKe||'',JUMLAH_SAUDARA:p.jumlahSaudara||'',STATUS_KELUARGA:p.statusKeluarga||'',NO_WA_SANTRI:p.wa||'',EMAIL:p.email||'',
-      RT:p.rt||'',RW:p.rw||'',DUSUN:p.dusun||'',DESA:p.desa||'',KECAMATAN:p.kecamatan||'',KABUPATEN:p.kabupaten||'',PROVINSI:p.provinsi||'',KODE_POS:p.kodePos||'',ALAMAT:p.alamat||'',RIWAYAT_PENYAKIT:p.riwayatPenyakit||'',UKURAN_BAJU:p.ukuranBaju||'',BERKAS_KK:p.berkasKK==='on'?'YA':'TIDAK',BERKAS_KTP_KTM:p.berkasKtpKtm==='on'?'YA':'TIDAK',PERNYATAAN_SETUJU:p.pernyataanSetuju==='on'?'YA':'TIDAK',NAMA_PENANDA_TANGAN:p.penandatangan||'',TANGGAL_PERNYATAAN:p.tanggalPernyataan||now,TANGGAL_DAFTAR:now,
+      RT:p.rt||'',RW:p.rw||'',DUSUN:p.dusun||'',DESA:p.desa||'',KECAMATAN:p.kecamatan||'',KABUPATEN:p.kabupaten||'',PROVINSI:p.provinsi||'',KODE_POS:p.kodePos||'',ALAMAT:p.alamat||'',RIWAYAT_PENYAKIT:p.riwayatPenyakit||'',UKURAN_BAJU:p.ukuranBaju||'',BERKAS_KK:p.berkasKK==='on'?'YA':'TIDAK',BERKAS_KTP_KTM:p.berkasKtpKtm==='on'?'YA':'TIDAK',PERNYATAAN_SETUJU:p.pernyataanSetuju==='on'?'YA':'TIDAK',NAMA_PENANDA_TANGAN:p.penandatangan||'',TANGGAL_PERNYATAAN:p.tanggalPernyataan||now,DOCUMENT_FILE_ID:documentData.DOCUMENT_FILE_ID||'',DOCUMENT_URL:documentData.DOCUMENT_URL||'',DOCUMENT_NAME:documentData.DOCUMENT_NAME||'',TANGGAL_DAFTAR:now,
       STATUS_SANTRI:'AKTIF',TANGGAL_STATUS:now,CREATED_AT:now,UPDATED_AT:now,UPDATED_BY:'SEKRETARIAT'});
     append_('RIWAYAT_STATUS',{ID_RIWAYAT:Utilities.getUuid(),ID_SANTRI:id,STATUS_LAMA:'',STATUS_BARU:'AKTIF',TANGGAL_PERUBAHAN:now,ALASAN:'Pendaftaran awal',DICATAT_OLEH:'SEKRETARIAT'});
     append_('DATA_KELUARGA',{ID_KELUARGA:Utilities.getUuid(),ID_SANTRI:id,NAMA_AYAH:p.namaAyah||'',PEKERJAAN_AYAH:p.pekerjaanAyah||'',PENGHASILAN_AYAH:p.penghasilanAyah||'',WA_AYAH:p.waAyah||'',NAMA_IBU:p.namaIbu||'',PEKERJAAN_IBU:p.pekerjaanIbu||'',PENGHASILAN_IBU:p.penghasilanIbu||'',WA_IBU:p.waIbu||'',NAMA_WALI:p.namaWali||'',HUBUNGAN_WALI:p.hubunganWali||'',WA_WALI:p.waWali||''});
@@ -260,7 +279,8 @@ function updateStudent_(p){
   const duplicate=rows_('MASTER_SANTRI').some(r=>String(r.NOMOR_INDUK)===String(p.nomorInduk).trim()&&String(r.ID_SANTRI)!==id);
   if(duplicate) throw new Error('Nomor induk sudah digunakan santri lain.');
   const now=new Date();
-  updateById_('MASTER_SANTRI','ID_SANTRI',id,{NOMOR_INDUK:String(p.nomorInduk).trim(),NAMA_LENGKAP:String(p.nama).trim(),NIK:p.nik||'',NO_KK:p.noKK||'',NISN_NIM:p.nisn||'',TEMPAT_LAHIR:p.tempatLahir||'',TANGGAL_LAHIR:p.tanggalLahir||'',JENIS_KELAMIN:p.jenisKelamin||'',ANAK_KE:p.anakKe||'',JUMLAH_SAUDARA:p.jumlahSaudara||'',STATUS_KELUARGA:p.statusKeluarga||'',NO_WA_SANTRI:p.wa||'',EMAIL:p.email||'',RT:p.rt||'',RW:p.rw||'',DUSUN:p.dusun||'',DESA:p.desa||'',KECAMATAN:p.kecamatan||'',KABUPATEN:p.kabupaten||'',PROVINSI:p.provinsi||'',KODE_POS:p.kodePos||'',ALAMAT:p.alamat||'',RIWAYAT_PENYAKIT:p.riwayatPenyakit||'',UKURAN_BAJU:p.ukuranBaju||'',BERKAS_KK:p.berkasKK==='on'?'YA':'TIDAK',BERKAS_KTP_KTM:p.berkasKtpKtm==='on'?'YA':'TIDAK',PERNYATAAN_SETUJU:p.pernyataanSetuju==='on'?'YA':'TIDAK',NAMA_PENANDA_TANGAN:p.penandatangan||'',TANGGAL_PERNYATAAN:p.tanggalPernyataan||'',UPDATED_AT:now,UPDATED_BY:'SEKRETARIAT'});
+  const documentData=saveStudentDocument_(p.documentUpload,id);
+  updateById_('MASTER_SANTRI','ID_SANTRI',id,{DOCUMENT_FILE_ID:documentData.DOCUMENT_FILE_ID||current.DOCUMENT_FILE_ID||'',DOCUMENT_URL:documentData.DOCUMENT_URL||current.DOCUMENT_URL||'',DOCUMENT_NAME:documentData.DOCUMENT_NAME||current.DOCUMENT_NAME||'',NOMOR_INDUK:String(p.nomorInduk).trim(),NAMA_LENGKAP:String(p.nama).trim(),NIK:p.nik||'',NO_KK:p.noKK||'',NISN_NIM:p.nisn||'',TEMPAT_LAHIR:p.tempatLahir||'',TANGGAL_LAHIR:p.tanggalLahir||'',JENIS_KELAMIN:p.jenisKelamin||'',ANAK_KE:p.anakKe||'',JUMLAH_SAUDARA:p.jumlahSaudara||'',STATUS_KELUARGA:p.statusKeluarga||'',NO_WA_SANTRI:p.wa||'',EMAIL:p.email||'',RT:p.rt||'',RW:p.rw||'',DUSUN:p.dusun||'',DESA:p.desa||'',KECAMATAN:p.kecamatan||'',KABUPATEN:p.kabupaten||'',PROVINSI:p.provinsi||'',KODE_POS:p.kodePos||'',ALAMAT:p.alamat||'',RIWAYAT_PENYAKIT:p.riwayatPenyakit||'',UKURAN_BAJU:p.ukuranBaju||'',BERKAS_KK:p.berkasKK==='on'?'YA':'TIDAK',BERKAS_KTP_KTM:p.berkasKtpKtm==='on'?'YA':'TIDAK',PERNYATAAN_SETUJU:p.pernyataanSetuju==='on'?'YA':'TIDAK',NAMA_PENANDA_TANGAN:p.penandatangan||'',TANGGAL_PERNYATAAN:p.tanggalPernyataan||'',UPDATED_AT:now,UPDATED_BY:'SEKRETARIAT'});
   const f=rows_('DATA_KELUARGA').find(x=>String(x.ID_SANTRI)===id)||{}, a=rows_('DATA_AKADEMIK').find(x=>String(x.ID_SANTRI)===id)||{}, k=rows_('DATA_KEPESANTRENAN').find(x=>String(x.ID_SANTRI)===id)||{};
   if(f.ID_KELUARGA) updateById_('DATA_KELUARGA','ID_KELUARGA',f.ID_KELUARGA,{NAMA_AYAH:p.namaAyah||'',PEKERJAAN_AYAH:p.pekerjaanAyah||'',PENGHASILAN_AYAH:p.penghasilanAyah||'',WA_AYAH:p.waAyah||'',NAMA_IBU:p.namaIbu||'',PEKERJAAN_IBU:p.pekerjaanIbu||'',PENGHASILAN_IBU:p.penghasilanIbu||'',WA_IBU:p.waIbu||'',NAMA_WALI:p.namaWali||'',HUBUNGAN_WALI:p.hubunganWali||'',WA_WALI:p.waWali||''});
   if(a.ID_AKADEMIK) updateById_('DATA_AKADEMIK','ID_AKADEMIK',a.ID_AKADEMIK,{STATUS_PENDIDIKAN:p.statusPendidikan||'',NAMA_KAMPUS:p.kampus||'',FAKULTAS:p.fakultas||'',PROGRAM_STUDI:p.prodi||'',SEMESTER:p.semester||'',TAHUN_MASUK:p.tahunAkademik||'',ORGANISASI:p.organisasi||'',KEAHLIAN:p.keahlian||''});

@@ -7,7 +7,7 @@ function call(fn,args,ok){const r=google.script.run.withSuccessHandler(ok).withF
 function init(){
  $('year').textContent=new Date().getFullYear();
  if(VIEW==='admin'){ $('userName').textContent='Sekretariat';$('userRole').textContent='Akun Google terverifikasi';call('getAdminData',[''],d=>{showAdmin(d);});}
- else { $('roomNav').classList.add('hidden'); $('alumniNav').classList.add('hidden'); $('studentNav').classList.remove('hidden');$('userName').textContent=VIEW==='divisi'?'Akses Divisi':'Akses Pengasuh';$('userRole').textContent='Tampilan baca saja';call('getPublicData',[VIEW,VIEW_KEY],data=>{showPublic(data);}); }
+ else { $('viewerSharePanel').classList.add('hidden'); $('roomNav').classList.add('hidden'); $('alumniNav').classList.add('hidden'); $('studentNav').classList.remove('hidden');$('userName').textContent=VIEW==='divisi'?'Akses Divisi':'Akses Pengasuh';$('userRole').textContent='Tampilan baca saja';call('getPublicData',[VIEW,VIEW_KEY],data=>{showPublic(data);}); }
  document.querySelectorAll('.nav').forEach(b=>b.addEventListener('click',()=>switchView(b.dataset.view)));
 
  $('addBtn').addEventListener('click',()=>open('studentModal'));
@@ -19,6 +19,10 @@ function init(){
  $('roomForm').addEventListener('submit',saveRoomForm);
  $('refreshAlumni').addEventListener('click',loadAlumni);
  $('exportAlumni').addEventListener('click',exportAlumniCsv);
+ $('generateViewerLinks').addEventListener('click',generateViewerLinks);
+ $('rotateViewerLinks').addEventListener('click',rotateViewerLinks);
+ $('copyDivisionLink').addEventListener('click',()=>copyText($('divisionLink').value));
+ $('copyGuardianLink').addEventListener('click',()=>copyText($('guardianLink').value));
  $('search').addEventListener('input',()=>call('searchStudents',[ADMIN_TOKEN,$('search').value],renderStudents));
 }
 function showAdmin(d){const ys=$('alumniYear');if(ys&&ys.options.length===1){const yr=new Date().getFullYear();for(let y=yr;y>=yr-30;y--){const o=document.createElement('option');o.value=String(y);o.textContent=String(y);ys.appendChild(o);}}$('dashboardView').classList.remove('hidden');$('studentsView').classList.add('hidden');renderDashboard(d.dashboard);STUDENTS=d.students;ROOM_OPTIONS=d.rooms||[];renderStudents(STUDENTS);renderAdminRooms(d);switchView('dashboard');}
@@ -42,6 +46,7 @@ function editStudent(id){
    f.querySelector('input[name="id"]')?.remove();
    const hidden=document.createElement('input');hidden.type='hidden';hidden.name='id';hidden.value=id;f.prepend(hidden);
    $('studentModal').querySelector('h3').textContent='Edit Data Santri';
+    $('currentDocument').innerHTML=p.documentUrl?`<a href="${esc(p.documentUrl)}" target="_blank" rel="noopener">Buka dokumen tersimpan: ${esc(p.documentName||'dokumen')}</a>`:'';
    open('studentModal');
  });
 }
@@ -51,7 +56,26 @@ function assignStudentRoom(id){
 }
 
 function open(id){$(id).classList.remove('hidden')}function close(id){$(id).classList.add('hidden')}
-function save(e){e.preventDefault();const p=Object.fromEntries(new FormData(e.target).entries());call('saveStudent',[ADMIN_TOKEN,p],r=>{close('studentModal');e.target.reset();const old=e.target.querySelector('input[name="id"]');if(old)old.remove();$('studentModal').querySelector('h3').textContent='Tambah Santri';notice('Data tersimpan. Nomor induk: '+r.nomorInduk,'success');call('getAdminData',[ADMIN_TOKEN],showAdmin);});}
+function save(e){
+ e.preventDefault();
+ const form=e.target, p=Object.fromEntries(new FormData(form).entries());
+ delete p.documentFile;
+ const file=$('documentFile')&&$('documentFile').files[0];
+ const submit=()=>call('saveStudent',[ADMIN_TOKEN,p],r=>{
+   close('studentModal');form.reset();const old=form.querySelector('input[name="id"]');if(old)old.remove();
+   $('studentModal').querySelector('h3').textContent='Tambah Santri';
+   $('currentDocument').textContent='';
+   notice('Data tersimpan. Nomor induk: '+r.nomorInduk,'success');
+   call('getAdminData',[ADMIN_TOKEN],showAdmin);
+ });
+ if(file){
+   if(file.size>10*1024*1024){notice('Ukuran dokumen maksimal 10 MB.','error');return;}
+   const reader=new FileReader();
+   reader.onload=()=>{p.documentUpload={name:file.name,mimeType:file.type,data:String(reader.result).split(',')[1]||''};submit();};
+   reader.onerror=()=>notice('Berkas gagal dibaca. Coba pilih ulang.','error');
+   reader.readAsDataURL(file);
+ } else submit();
+}
 function editStatus(id){$('statusForm').elements.id.value=id;open('statusModal')}
 function statusSave(e){e.preventDefault();const f=e.target;call('changeStudentStatus',[ADMIN_TOKEN,f.elements.id.value,f.elements.status.value,f.elements.reason.value],()=>{close('statusModal');f.reset();notice('Status berhasil diperbarui.','success');call('getAdminData',[ADMIN_TOKEN],showAdmin);});}
 window.addEventListener('load',init);
@@ -63,16 +87,43 @@ function renderRooms(rooms){
  root.innerHTML=Object.keys(groups).sort().map(g=>`<div class="room-group"><h4>${esc(g)}</h4><div class="room-grid">${groups[g].map(r=>`<div class="room-card"><b>${esc(r.NAMA_KAMAR)}</b><small>${r.JUMLAH} / ${r.KAPASITAS} penghuni</small><div class="occupants">${(r.PENGHUNI||[]).map(n=>`<span>${esc(n)}</span>`).join('')||'<i>Belum ada penghuni tercatat</i>'}</div></div>`).join('')}</div></div>`).join('');
 }
 function renderAdminRooms(d){
- const sel=$('complexSelect'); if(sel) sel.innerHTML=(d.complexes||[]).map(c=>`<option value="${esc(c.KOMPLEK_ID)}">${esc(c.NAMA_KOMPLEK)}</option>`).join('');
+ const sel=$('complexSelect');
+ if(sel) sel.innerHTML=(d.complexes||[]).map(c=>`<option value="${esc(c.KOMPLEK_ID)}">${esc(c.NAMA_KOMPLEK)}</option>`).join('');
  const root=$('adminRooms'); if(!root)return;
- const comps=d.complexes||[], rooms=d.rooms||[];
- root.innerHTML=comps.map(c=>`<div class="room-group"><h4>${esc(c.NAMA_KOMPLEK)} <small>(${c.JENIS_KELAMIN==='L'?'Putra':'Putri'})</small></h4><button class="secondary" onclick="editComplex('${esc(c.KOMPLEK_ID)}','${esc(c.NAMA_KOMPLEK)}','${esc(c.JENIS_KELAMIN)}','${esc(c.KETERANGAN||'')}')">Ubah kompleks</button><div class="room-grid">${rooms.filter(r=>String(r.KOMPLEK_ID||r.GEDUNG_ID)===String(c.KOMPLEK_ID)).map(r=>`<div class="room-card"><b>${esc(r.NAMA_KAMAR)}</b><small>Kapasitas ${esc(r.KAPASITAS||0)} orang</small><button class="secondary" onclick="editRoom('${esc(r.KAMAR_ID)}','${esc(c.KOMPLEK_ID)}','${esc(r.NAMA_KAMAR)}','${esc(r.KAPASITAS||3)}','${esc(r.STATUS||'AKTIF')}')">Ubah</button></div>`).join('')||'<small>Belum ada kamar.</small>'}</div></div>`).join('');
+ const comps=d.complexes||[], rooms=d.rooms||[], students=d.students||[];
+ root.innerHTML=comps.map(c=>`<div class="room-group"><h4>${esc(c.NAMA_KOMPLEK)} <small>(${c.JENIS_KELAMIN==='L'?'Putra':'Putri'})</small></h4><button class="secondary" onclick="editComplex('${esc(c.KOMPLEK_ID)}','${esc(c.NAMA_KOMPLEK)}','${esc(c.JENIS_KELAMIN)}','${esc(c.KETERANGAN||'')}')">Ubah kompleks</button><div class="room-grid">${rooms.filter(r=>String(r.KOMPLEK_ID||r.GEDUNG_ID)===String(c.KOMPLEK_ID)).map(r=>{
+ const occ=students.filter(st=>String(st.NAMA_KAMAR)===String(r.NAMA_KAMAR)&&String(st.KOMPLEK)===String(c.NAMA_KOMPLEK)&&String(st.STATUS_SANTRI)==='AKTIF');
+ const cap=Number(r.KAPASITAS)||0;
+ return `<div class="room-card"><b>${esc(r.NAMA_KAMAR)}</b><small>${occ.length} / ${cap} penghuni</small><div class="occupants">${occ.length?occ.map(st=>`<span>${esc(st.NAMA_LENGKAP)}</span>`).join(''):'<i>Belum ada penghuni</i>'}</div><button class="secondary" onclick="editRoom('${esc(r.KAMAR_ID)}','${esc(c.KOMPLEK_ID)}','${esc(r.NAMA_KAMAR)}','${esc(r.KAPASITAS||3)}','${esc(r.STATUS||'AKTIF')}')">Ubah kamar</button></div>`;
+ }).join('')||'<small>Belum ada kamar.</small>'}</div></div>`).join('');
 }
 function saveComplexForm(e){e.preventDefault();const p=Object.fromEntries(new FormData(e.target).entries());call('saveComplex',[ADMIN_TOKEN,p],()=>{notice('Kompleks berhasil disimpan.','success');e.target.reset();call('getAdminData',[ADMIN_TOKEN],showAdmin);});}
 function saveRoomForm(e){e.preventDefault();const p=Object.fromEntries(new FormData(e.target).entries());call('saveRoom',[ADMIN_TOKEN,p],()=>{notice('Kamar berhasil disimpan.','success');e.target.reset();call('getAdminData',[ADMIN_TOKEN],showAdmin);});}
 
 function editComplex(id,name,gender,note){const f=$('complexForm');f.elements.id.value=id;f.elements.name.value=name;f.elements.gender.value=gender;f.elements.note.value=note;switchView('rooms');}
 function editRoom(id,complexId,name,capacity,status){const f=$('roomForm');f.elements.id.value=id;f.elements.complexId.value=complexId;f.elements.name.value=name;f.elements.capacity.value=capacity;f.elements.status.value=status;switchView('rooms');}
+
+
+function generateViewerLinks(){
+ const base=$('viewerBaseUrl').value.trim();
+ call('getViewerLinksForBase',[base],links=>{
+  $('divisionLink').value=links.divisi;$('guardianLink').value=links.pengasuh;
+  $('viewerLinksResult').classList.remove('hidden');
+  notice('Tautan viewer berhasil dibuat. Pastikan URL yang dimasukkan adalah deployment VIEWER.','success');
+ });
+}
+function rotateViewerLinks(){
+ if(!confirm('Perbarui token? Semua tautan viewer lama akan tidak berlaku.'))return;
+ call('rotateViewerKeys',[],()=>{
+  notice('Token viewer diperbarui. Masukkan kembali URL deployment viewer lalu buat tautan baru.','success');
+  $('viewerLinksResult').classList.add('hidden');
+ });
+}
+function copyText(value){
+ if(!value)return;
+ if(navigator.clipboard&&navigator.clipboard.writeText) navigator.clipboard.writeText(value).then(()=>notice('Tautan disalin.','success')).catch(()=>notice('Salin tautan secara manual.','error'));
+ else {const el=document.createElement('textarea');el.value=value;document.body.appendChild(el);el.select();document.execCommand('copy');el.remove();notice('Tautan disalin.','success');}
+}
 
 let ALUMNI_ROWS=[];
 function loadAlumni(){
@@ -89,4 +140,5 @@ function exportAlumniCsv(){
  const blob=new Blob(['\\ufeff'+csv],{type:'text/csv;charset=utf-8;'});
  const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='Laporan_Alumni_AlHadi.csv';a.click();URL.revokeObjectURL(url);
 }
+document.addEventListener('DOMContentLoaded',init);
 </script>
