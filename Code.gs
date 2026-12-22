@@ -256,8 +256,11 @@ function saveStudent(token,p){
   if(p.id) return updateStudent_(p);
   const lock=LockService.getScriptLock();lock.waitLock(15000);
   try{
-    const all=rows_('MASTER_SANTRI');
-    if(all.some(r=>String(r.NOMOR_INDUK).trim().toLowerCase()===String(p.nomorInduk).trim().toLowerCase())) throw new Error('Nomor induk sudah terdaftar.');
+    const masterSh=SpreadsheetApp.getActive().getSheetByName('MASTER_SANTRI');
+    const masterHeaders=masterSh.getRange(1,1,1,masterSh.getLastColumn()).getValues()[0];
+    const nomorCol=masterHeaders.indexOf('NOMOR_INDUK')+1;
+    const existingNomors=masterSh.getLastRow()>1?masterSh.getRange(2,nomorCol,masterSh.getLastRow()-1,1).getDisplayValues().flat():[];
+    if(existingNomors.some(v=>String(v).trim()===String(p.nomorInduk).trim())) throw new Error('Nomor induk sudah terdaftar.');
     const now=new Date(),id=Utilities.getUuid();
     const documentData=saveStudentDocument_(p.documentUpload,id);
     append_('MASTER_SANTRI',{ID_SANTRI:id,NOMOR_INDUK:String(p.nomorInduk).trim(),NAMA_LENGKAP:String(p.nama).trim(),
@@ -341,12 +344,29 @@ function assignRoom(token,studentId,roomId){
   log_('ASSIGN_ROOM',student.NAMA_LENGKAP+' -> '+room.NAMA_KAMAR); return {ok:true};
 }
 function upsert_(sheet,key,id,obj){
-  const sh=SpreadsheetApp.getActive().getSheetByName(sheet),v=sh.getDataRange().getValues(),h=v[0],ix=h.indexOf(key);
-  for(let i=1;i<v.length;i++) if(String(v[i][ix])===String(id)){h.forEach((k,j)=>{if(obj[k]!==undefined)sh.getRange(i+1,j+1).setValue(obj[k]);});return;}
+  const sh=SpreadsheetApp.getActive().getSheetByName(sheet);
+  const last=sh.getLastRow(), lastCol=sh.getLastColumn();
+  if(last<2){append_(sheet,obj);return;}
+  const h=sh.getRange(1,1,1,lastCol).getValues()[0], ix=h.indexOf(key);
+  if(ix<0) throw new Error('Kolom kunci '+key+' tidak ditemukan pada '+sheet+'.');
+  const keys=sh.getRange(2,ix+1,Math.max(last-1,0),1).getDisplayValues();
+  for(let i=0;i<keys.length;i++){
+    if(String(keys[i][0])===String(id)){
+      const row=sh.getRange(i+2,1,1,lastCol).getValues()[0];
+      h.forEach((k,j)=>{if(obj[k]!==undefined)row[j]=obj[k];});
+      sh.getRange(i+2,1,1,lastCol).setValues([row]);
+      return;
+    }
+  }
   append_(sheet,obj);
 }
 function updateById_(sheet,key,id,obj){upsert_(sheet,key,id,obj);}
 
 function rows_(n){const s=SpreadsheetApp.getActive().getSheetByName(n);if(!s||s.getLastRow()<2)return[];const v=s.getDataRange().getValues(),h=v.shift();return v.filter(r=>r.some(x=>x!=='')).map(r=>{const o={};h.forEach((k,i)=>o[k]=r[i] instanceof Date?r[i].toISOString():r[i]);return o;});}
-function append_(n,o){const s=SpreadsheetApp.getActive().getSheetByName(n);const h=s.getRange(1,1,1,s.getLastColumn()).getValues()[0];s.appendRow(h.map(k=>o[k]===undefined?'':o[k]));}
+function append_(n,o){
+  const s=SpreadsheetApp.getActive().getSheetByName(n);
+  const h=s.getRange(1,1,1,s.getLastColumn()).getValues()[0];
+  const row=h.map(k=>o[k]===undefined?'':o[k]);
+  s.getRange(s.getLastRow()+1,1,1,h.length).setValues([row]);
+}
 function log_(a,d){append_('LOG_AKTIVITAS',{ID_LOG:Utilities.getUuid(),WAKTU:new Date(),AKTIVITAS:a,DETAIL:d});}

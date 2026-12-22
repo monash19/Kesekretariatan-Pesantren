@@ -1,6 +1,5 @@
-# SIM Santri Al-Hadi — Paket Perbaikan Operasional v6
+# SIM Santri Al-Hadi — Paket Penyempurnaan v7
 
-File Apps Script lengkap untuk memperbaiki CSS mentah di halaman, upload satu dokumen, pemetaan penghuni kamar, dan pembuatan link viewer divisi/pengasuh. Ikuti `PANDUAN_PERBAIKAN_v6.md`.
+Paket ini memperbarui kecepatan simpan/perbarui data, menambahkan tautan divisi/pengasuh pada sidebar, menambahkan menu presensi dengan ekspor Excel-compatible dan Word-compatible, serta memperbesar ukuran huruf.
 
-File yang perlu diimpor ke proyek Apps Script yang ada: Code.gs, Index.html, Styles.html, Scripts.html.
-Jangan membuat spreadsheet baru dan jangan menghapus database lama. Backup sebelum menjalankan setupDatabase().
+Gunakan pada project Apps Script yang sudah berjalan dan database Google Sheets yang sama. Ganti empat file inti. Tidak perlu menjalankan setupDatabase() lagi. Baca `PANDUAN_PENYEMPURNAAN_v7.md`.
