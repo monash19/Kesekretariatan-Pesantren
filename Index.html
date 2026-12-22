@@ -45,5 +45,6 @@
 <label>Tanggal masuk pesantren<input name="tanggalMasuk" type="date"></label>
 <div class="modal-actions"><button type="button" class="secondary" id="cancelModal">Batal</button><button class="primary" id="saveBtn">Simpan Data</button></div></form></div></div>
  <div class="modal hidden" id="statusModal"><div class="modal-card small-modal"><div class="modal-head"><h3>Ubah Status Santri</h3><button class="close" id="closeStatus">×</button></div><form id="statusForm"><input type="hidden" name="id"><label>Status baru<select name="status"><option>AKTIF</option><option>CUTI</option><option>NONAKTIF</option><option>ALUMNI</option><option>KELUAR</option></select></label><label>Alasan<textarea name="reason" rows="3" required></textarea></label><div class="modal-actions"><button type="button" class="secondary" id="cancelStatus">Batal</button><button class="primary">Simpan</button></div></form></div></div>
- <script>const VIEW='<?= view ?>',VIEW_KEY='<?= key ?>';</script><?!= include('Scripts'); ?>
+ <script>const VIEW='<?= view ?>',VIEW_KEY='<?= key ?>';</script>
+ <script><?!= include('Scripts'); ?></script>
 </body></html>

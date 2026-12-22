@@ -14,10 +14,6 @@ function init(){
  ['closeModal','cancelModal'].forEach(x=>$(x).addEventListener('click',()=>close('studentModal')));
  ['closeStatus','cancelStatus'].forEach(x=>$(x).addEventListener('click',()=>close('statusModal')));
  $('studentForm').addEventListener('submit',save);
- $('statusForm').addEventListener('submit',statusSave);
- $('complexForm').addEventListener('submit',saveComplexForm);
- $('roomForm').addEventListener('submit',saveRoomForm);
- $('refreshAlumni').addEventListener('click',loadAlumni);
  $('exportAlumni').addEventListener('click',exportAlumniCsv);
  $('search').addEventListener('input',()=>call('searchStudents',[ADMIN_TOKEN,$('search').value],renderStudents));
 }

@@ -17,7 +17,7 @@ Paket ini adalah starter project lengkap untuk dipasang sebagai Google Apps Scri
 - `Code.gs` — backend dan fungsi database.
 - `Index.html` — halaman aplikasi.
 - `Styles.html` — desain hijau tua dan emas, termasuk logo resmi.
-- `Scripts.html` — interaksi antarmuka.
+- `Scripts.html` — interaksi antarmuka.\n- `PasswordSetup.html` — dialog aman untuk menetapkan password sekretariat.
 - `Database_Schema.csv` — daftar 18 sheet dan kolom.
 - `Template_Import_Santri.csv` — daftar nama awal untuk proses migrasi; nomor induk/kontak tetap kosong karena tidak tersedia pada file sumber.
 - `Template_Master_Kamar.csv` — daftar kompleks dan kamar.
@@ -29,7 +29,7 @@ Paket ini adalah starter project lengkap untuk dipasang sebagai Google Apps Scri
 1. Buat Google Spreadsheet baru khusus database.
 2. Extensions > Apps Script.
 3. Tempel `Code.gs`.
-4. Buat file HTML bernama persis `Index`, `Styles`, dan `Scripts`; tempel masing-masing isi.
+4. Buat file HTML bernama persis `Index`, `Styles`, `Scripts`, dan `PasswordSetup`; tempel masing-masing isi.
 5. Simpan lalu jalankan `setupDatabase()` sekali.
 6. Jalankan `setInitialAdminPassword()` dari editor Apps Script. Dialog spreadsheet meminta password admin (minimal 14 karakter).
 7. Deploy > New deployment > Web app. Execute as: Me. Untuk token viewer, pilih pengaturan akses yang memungkinkan link dibuka; tautan bersifat rahasia.
