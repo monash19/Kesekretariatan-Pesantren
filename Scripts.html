@@ -6,10 +6,10 @@ function fail(e){notice(e&&e.message?e.message:String(e),'error');}
 function call(fn,args,ok){const r=google.script.run.withSuccessHandler(ok).withFailureHandler(fail);r[fn](...args);}
 function init(){
  $('year').textContent=new Date().getFullYear();
- if(VIEW==='admin'){ $('loginView').classList.remove('hidden');$('dashboardView').classList.add('hidden');$('studentsView').classList.add('hidden');$('userName').textContent='Sekretariat';$('userRole').textContent='Akses pengelola';}
+ if(VIEW==='admin'){ $('userName').textContent='Sekretariat';$('userRole').textContent='Akun Google terverifikasi';call('getAdminData',[''],d=>{showAdmin(d);});}
  else { $('roomNav').classList.add('hidden'); $('alumniNav').classList.add('hidden'); $('studentNav').classList.remove('hidden');$('userName').textContent=VIEW==='divisi'?'Akses Divisi':'Akses Pengasuh';$('userRole').textContent='Tampilan baca saja';call('getPublicData',[VIEW,VIEW_KEY],data=>{showPublic(data);}); }
  document.querySelectorAll('.nav').forEach(b=>b.addEventListener('click',()=>switchView(b.dataset.view)));
- $('loginForm').addEventListener('submit',login);
+
  $('addBtn').addEventListener('click',()=>open('studentModal'));
  ['closeModal','cancelModal'].forEach(x=>$(x).addEventListener('click',()=>close('studentModal')));
  ['closeStatus','cancelStatus'].forEach(x=>$(x).addEventListener('click',()=>close('statusModal')));
@@ -17,7 +17,6 @@ function init(){
  $('exportAlumni').addEventListener('click',exportAlumniCsv);
  $('search').addEventListener('input',()=>call('searchStudents',[ADMIN_TOKEN,$('search').value],renderStudents));
 }
-function login(e){e.preventDefault();const pw=e.target.password.value;call('adminLogin',[pw],r=>{ADMIN_TOKEN=r.token;$('loginView').classList.add('hidden');$('userName').textContent='Sekretariat';$('userRole').textContent='Administrator';call('getAdminData',[ADMIN_TOKEN],d=>{showAdmin(d);});});}
 function showAdmin(d){const ys=$('alumniYear');if(ys&&ys.options.length===1){const yr=new Date().getFullYear();for(let y=yr;y>=yr-30;y--){const o=document.createElement('option');o.value=String(y);o.textContent=String(y);ys.appendChild(o);}}$('dashboardView').classList.remove('hidden');$('studentsView').classList.add('hidden');renderDashboard(d.dashboard);STUDENTS=d.students;renderStudents(STUDENTS);renderAdminRooms(d);switchView('dashboard');}
 function showPublic(d){$('loginView').classList.add('hidden');$('dashboardView').classList.remove('hidden');renderDashboard(d.dashboard);renderRooms(d.rooms||[]);if(VIEW==='divisi'){$('studentNav').classList.remove('hidden');$('studentsView').classList.add('hidden');STUDENTS=d.students;renderStudents(STUDENTS);$('tools').classList.add('hidden');$('actionHead').classList.add('hidden');$('pageTitle').textContent='Direktori Santri';switchView('students');}else{$('studentNav').classList.remove('hidden');$('tools').classList.add('hidden');$('addBtn').classList.add('hidden');$('actionHead').classList.add('hidden');$('pageTitle').textContent='Laporan Pengasuh';STUDENTS=d.students||[];renderStudents(STUDENTS);$('roomDirectory').classList.remove('hidden');}}
 function switchView(v){$('dashboardView').classList.toggle('hidden',v!=='dashboard');$('studentsView').classList.toggle('hidden',v!=='students');$('roomsView').classList.toggle('hidden',v!=='rooms');$('alumniView').classList.toggle('hidden',v!=='alumni');document.querySelectorAll('.nav').forEach(b=>b.classList.toggle('active',b.dataset.view===v));$('pageTitle').textContent=v==='dashboard'?(VIEW==='pengasuh'?'Laporan Pengasuh':'Dashboard'):(v==='rooms'?'Pengaturan Hunian':v==='alumni'?'Laporan Alumni':'Direktori Santri');}

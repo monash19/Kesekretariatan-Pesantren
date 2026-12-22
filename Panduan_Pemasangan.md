@@ -1,82 +1,39 @@
-# Panduan Pemasangan SIM Santri Al-Hadi
+# Panduan Pemasangan SIM Santri Al-Hadi v5
 
-## A. Persiapan
-1. Gunakan akun Google milik sekretariat/pengelola teknis.
-2. Buat Google Spreadsheet baru bernama `DATABASE SIM SANTRI AL-HADI`.
-3. Jangan gunakan spreadsheet daftar santri lama sebagai database langsung. Simpan sebagai sumber arsip/migrasi.
+## A. Perbarui kode tanpa menghapus database
+1. Buka Spreadsheet database yang sudah dipakai.
+2. Extensions > Apps Script.
+3. Ganti isi Code.gs, Index.html, Styles.html, Scripts.html menggunakan file dari paket v5.
+4. Simpan.
+5. Jangan jalankan setupDatabase() lagi. Jangan hapus sheet atau data yang sudah ada.
 
-## B. Memasang Apps Script
-1. Buka spreadsheet database.
-2. Pilih Extensions > Apps Script.
-3. Hapus kode contoh, lalu tempel isi `Code.gs`.
-4. Klik tanda + > HTML. Buat file `Index`, `Styles`, dan `Scripts` (tanpa menulis ekstensi `.html` pada nama file di editor).
-5. Salin isi file HTML yang sesuai.
-6. Simpan project.
+## B. Hapus password aplikasi
+Versi ini tidak menggunakan password aplikasi. Sekretariat diverifikasi melalui akun Google `kesekretariatan.ppmalhadi@gmail.com`.
 
-## C. Membuat database awal
-1. Pilih fungsi `setupDatabase` di dropdown editor Apps Script.
-2. Klik Run dan setujui otorisasi.
-3. Fungsi membuat sheet database dan mengisi master awal kompleks serta kamar.
-4. Kapasitas awal kamar diisi 3 orang. Sekretariat dapat mengubahnya pada menu Hunian & Kamar.
-5. Nomor induk disimpan sebagai teks untuk mencegah perubahan angka 18 digit oleh Google Sheets.
+## C. Buat deployment ADMIN
+1. Deploy > New deployment > Web app.
+2. Execute as: User accessing the web app.
+3. Who has access: pilih akun Google/organisasi yang sesuai dengan kebijakan Google Anda.
+4. Deploy dan salin URL.
+5. Pastikan Spreadsheet database dibagikan kepada `kesekretariatan.ppmalhadi@gmail.com` dengan hak Editor.
+6. Buka URL admin saat login sebagai `kesekretariatan.ppmalhadi@gmail.com`.
+7. Backend memeriksa email Google aktif. Akun lain ditolak.
 
-PENTING: gunakan spreadsheet baru yang masih kosong. Jika Anda memasang ke database lama dengan header berbeda, setup akan berhenti agar tidak menimpa struktur lama.
+## D. Buat deployment VIEWER
+1. Deploy > New deployment > Web app.
+2. Execute as: Me.
+3. Who has access: Anyone atau Anyone with Google account, sesuai opsi yang tersedia dan kebijakan Google.
+4. Deploy dan salin URL viewer.
+5. Dari editor Apps Script jalankan `getViewerLinks()` untuk menghasilkan URL divisi dan pengasuh.
+6. Salin URL deployment VIEWER. Jalankan `getViewerLinksForBase('TEMPEL_URL_VIEWER_DI_SINI')` dari editor Apps Script untuk membangun dua tautan yang memakai deployment viewer. Ambil hasil dari Execution log.
 
-## D. Menetapkan password sekretariat
-1. Pilih fungsi `setInitialAdminPassword`.
-2. Klik Run.
-3. Dialog meminta password minimal 14 karakter.
-4. Password disimpan sebagai hash pada Script Properties; jangan menaruh password pada sheet atau source code.
-5. Catat password di tempat aman yang dikelola sekretariat.
+## E. Pengujian wajib
+- Buka URL admin menggunakan akun sekretariat yang ditentukan.
+- Coba URL admin dari akun Google lain; harus ditolak.
+- Buka URL viewer divisi; hanya data baca yang tampil.
+- Buka URL viewer pengasuh; dashboard dan direktori tampil.
+- Pastikan database Spreadsheet tidak dibagikan ke viewer.
+- Uji input dan perubahan data setelah akses admin berhasil.
 
-## E. Deploy aplikasi
-1. Klik Deploy > New deployment.
-2. Pilih Web app.
-3. Execute as: Me.
-4. Atur akses agar tautan viewer dapat dibuka oleh penerima link. Pada konfigurasi Google Workspace tertentu, akses publik dapat dibatasi administrator domain.
-5. Klik Deploy.
-6. Salin URL Web App.
-
-Karena viewer tidak menggunakan akun individual, link harus diperlakukan sebagai kunci rahasia. Jangan pasang di grup publik atau media sosial.
-
-## F. Membuat link DIVISI dan PENGASUH
-1. Setelah deployment berhasil, pilih fungsi `getViewerLinks`.
-2. Klik Run.
-3. Buka Execution log untuk melihat dua URL.
-4. Bagikan URL `divisi` kepada pengurus divisi.
-5. Bagikan URL `pengasuh` kepada pengasuh.
-6. Bila tautan tersebar, jalankan `rotateViewerKeys()` dan bagikan ulang tautan baru.
-
-## G. Pengelolaan kamar
-1. Masuk sebagai sekretariat.
-2. Buka menu Hunian & Kamar.
-3. Tambah atau ubah kompleks.
-4. Tambah atau ubah kode kamar.
-5. Atur kapasitas sesuai kondisi aktual.
-6. Pilih santri dan kamar tujuan pada formulir penempatan.
-7. Perubahan kamar dicatat sebagai riwayat penempatan.
-
-Kompleks awal yang disiapkan dari file sumber: Muhajirin, Anshor, Fathimah, As-Ashofah, dan Ar-Raudhah. Kode kamar awal diambil dari sheet `DAFTAR KAMAR`. Nama penghuni di denah lama sering berupa nama panggilan; cocokkan dengan nama lengkap dan nomor induk sebelum melakukan penempatan.
-
-## H. Migrasi daftar santri
-1. Gunakan `AlHadi_Template_Migrasi_Data.xlsx` yang disediakan terpisah.
-2. File tersebut memuat 111 nama dari daftar aktif, kategori, dan jenis kelamin.
-3. Nomor induk dan nomor kontak tidak tersedia pada file sumber sehingga kolom tersebut dibiarkan kosong.
-4. Lengkapi nomor induk resmi, nomor HP santri, nama wali, dan nomor HP wali dari arsip administrasi yang sah.
-5. Jangan menebak kecocokan nama panggilan di denah kamar dengan nama lengkap. Verifikasi manual oleh sekretariat.
-
-## I. Uji sebelum dipakai
-- Password salah ditolak.
-- Link viewer salah/tidak valid ditolak.
-- Link DIVISI dan PENGASUH berbeda.
-- Direktori terpisah putra dan putri serta urut alfabetis.
-- Link PENGASUH dapat melihat dashboard dan direktori.
-- Nomor induk duplikat ditolak.
-- Nomor induk 18 digit tetap utuh sebagai teks.
-- Pengaturan kapasitas kamar bisa diubah.
-- Jenis kelamin santri dan kamar sesuai.
-- Perpindahan kamar tersimpan pada riwayat.
-- Database hanya dapat dibuka oleh pengelola teknis yang berwenang.
-
-## J. Laporan alumni insidentil\nMenu Laporan Alumni hanya untuk kebutuhan khusus seperti Haul Muassis atau Haflah Akhirussanah. Data diambil dari santri yang statusnya sudah ALUMNI; sekretariat dapat memfilter tahun status alumni dan mengunduh CSV. Tidak ada kewajiban melengkapi arsip alumni lama. Alumni lama yang belum pernah tercatat tidak otomatis ditambahkan.\n\n## K. Fitur pengembangan berikutnya
-Edit lengkap data santri, upload KK/KTP/KTM ke Drive, cetak presensi, ekspor laporan, backup otomatis, audit perubahan per kolom, dan integrasi resmi EMIS/Digdaya NU. Integrasi menunggu dokumentasi API/otorisasi resmi dari masing-masing platform.
+## F. Catatan penting
+Email aktif pada Apps Script bisa tidak tersedia pada konfigurasi tertentu. Jika admin ditolak walau sudah memakai email yang benar, periksa pilihan Execute as dan kebijakan akun Google Workspace. Jangan menurunkan keamanan dengan membagikan spreadsheet ke semua viewer.

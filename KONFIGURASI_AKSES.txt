@@ -1,0 +1,10 @@
+EMAIL ADMIN YANG DIIZINKAN:
+kesekretariatan.ppmalhadi@gmail.com
+
+PENTING:
+- Deployment ADMIN: Execute as = User accessing the web app.
+- Deployment VIEWER: Execute as = Me.
+- Keduanya adalah deployment terpisah dari project Apps Script yang sama.
+- Jangan membagikan spreadsheet database ke viewer.
+- Jangan jalankan setupDatabase() ulang pada database yang sudah berisi data.
+- Password aplikasi sudah dihapus dari alur versi ini.

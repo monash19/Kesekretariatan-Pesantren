@@ -1,3 +1,4 @@
+const ADMIN_EMAIL = 'kesekretariatan.ppmalhadi@gmail.com';
 const APP = {
   name: 'SIM Santri Al-Hadi',
   timezone: 'Asia/Jakarta',
@@ -122,32 +123,22 @@ function setupDatabase(){
 function seed_(n,rows){const s=SpreadsheetApp.getActive().getSheetByName(n);if(s.getLastRow()<=1)s.getRange(2,1,rows.length,rows[0].length).setValues(rows);}
 
 /** Simpan hash password admin di Script Properties. Panggil sekali dari editor dengan password kuat. */
-function showAdminPasswordDialog(){
-  const html=HtmlService.createHtmlOutputFromFile('PasswordSetup')
-    .setWidth(420).setHeight(300);
-  SpreadsheetApp.getUi().showModalDialog(html,'Atur Password Sekretariat');
-}
-function setInitialAdminPassword(password){
-  password=String(password||'');
-  if(password.length<14) throw new Error('Gunakan password minimal 14 karakter.');
-  const digest=Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256,password,Utilities.Charset.UTF_8);
-  const hash=digest.map(b=>(b+256)%256).map(b=>('0'+b.toString(16)).slice(-2)).join('');
-  PropertiesService.getScriptProperties().setProperty('ADMIN_PASSWORD_HASH',hash);
-  return 'Password sekretariat berhasil disimpan.';
-}
-function adminLogin(password){
-  const expected=PropertiesService.getScriptProperties().getProperty('ADMIN_PASSWORD_HASH');
-  if(!expected) throw new Error('Password admin belum disetel oleh pemilik script.');
-  const digest=Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256,String(password||''),Utilities.Charset.UTF_8);
-  const actual=digest.map(b=>(b+256)%256).map(b=>('0'+b.toString(16)).slice(-2)).join('');
-  if(actual!==expected) throw new Error('Password tidak sesuai.');
-  const token=Utilities.getUuid()+Utilities.getUuid();
-  CacheService.getScriptCache().put('ADMIN:'+token,'OK',21600);
-  log_('LOGIN_ADMIN','Sekretariat masuk');
-  return {token:token,expiresIn:21600};
-}
+
+
+
 function requireAdmin_(token){
-  if(!token || CacheService.getScriptCache().get('ADMIN:'+token)!=='OK') throw new Error('Sesi admin berakhir. Silakan login kembali.');
+  const email=String(Session.getActiveUser().getEmail()||'').trim().toLowerCase();
+  if(email!==ADMIN_EMAIL) throw new Error('Akses ditolak. Silakan buka aplikasi menggunakan akun Google sekretariat yang terdaftar.');
+}
+function getViewerLinksForBase(viewerBaseUrl){
+  const base=String(viewerBaseUrl||'').trim();
+  if(!/^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/exec$/.test(base))
+    throw new Error('Masukkan URL deployment VIEWER yang valid (akhiri dengan /exec).');
+  const p=PropertiesService.getScriptProperties();
+  const div=base+'?view=divisi&key='+encodeURIComponent(p.getProperty('DIVISI_VIEW_KEY')||'');
+  const peng=base+'?view=pengasuh&key='+encodeURIComponent(p.getProperty('PENGASUH_VIEW_KEY')||'');
+  Logger.log('LINK DIVISI: '+div); Logger.log('LINK PENGASUH: '+peng);
+  return {divisi:div,pengasuh:peng};
 }
 function getViewerLinks(){
   const base=ScriptApp.getService().getUrl();
