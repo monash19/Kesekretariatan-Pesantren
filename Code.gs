@@ -122,17 +122,18 @@ function setupDatabase(){
 function seed_(n,rows){const s=SpreadsheetApp.getActive().getSheetByName(n);if(s.getLastRow()<=1)s.getRange(2,1,rows.length,rows[0].length).setValues(rows);}
 
 /** Simpan hash password admin di Script Properties. Panggil sekali dari editor dengan password kuat. */
+function showAdminPasswordDialog(){
+  const html=HtmlService.createHtmlOutputFromFile('PasswordSetup')
+    .setWidth(420).setHeight(300);
+  SpreadsheetApp.getUi().showModalDialog(html,'Atur Password Sekretariat');
+}
 function setInitialAdminPassword(password){
-  if(!password){
-    const ui=SpreadsheetApp.getUi();
-    const response=ui.prompt('Atur password sekretariat','Masukkan password minimal 14 karakter:',ui.ButtonSet.OK_CANCEL);
-    if(response.getSelectedButton()!==ui.Button.OK) return 'Dibatalkan.';
-    password=response.getResponseText();
-  }
-  if(String(password).length<14) throw new Error('Gunakan password minimal 14 karakter.');
-  const digest=Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256,String(password),Utilities.Charset.UTF_8);
-  PropertiesService.getScriptProperties().setProperty('ADMIN_PASSWORD_HASH',digest.map(b=>(b+256)%256).map(b=>('0'+b.toString(16)).slice(-2)).join(''));
-  return 'Password admin berhasil disetel pada Script Properties.';
+  password=String(password||'');
+  if(password.length<14) throw new Error('Gunakan password minimal 14 karakter.');
+  const digest=Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256,password,Utilities.Charset.UTF_8);
+  const hash=digest.map(b=>(b+256)%256).map(b=>('0'+b.toString(16)).slice(-2)).join('');
+  PropertiesService.getScriptProperties().setProperty('ADMIN_PASSWORD_HASH',hash);
+  return 'Password sekretariat berhasil disimpan.';
 }
 function adminLogin(password){
   const expected=PropertiesService.getScriptProperties().getProperty('ADMIN_PASSWORD_HASH');
