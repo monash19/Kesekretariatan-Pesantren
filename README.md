@@ -1,33 +1,27 @@
-# SIM Santri Al-Hadi v5 — Paket Apps Script
+# SIM Santri Al-Hadi — Paket Lengkap Revisi
 
-Versi ini menghapus password aplikasi. Akses sekretariat dibatasi dengan akun Google `kesekretariatan.ppmalhadi@gmail.com`.
+Paket Google Apps Script + Google Sheets. Struktur formulir mengikuti Formulir Pendaftaran Santri Baru Pondok Pesantren Mahasiswa Al-Hadi.
 
-## Isi
-- Code.gs, Index.html, Styles.html, Scripts.html
-- Database_Schema.csv
-- Template_Import_Santri.csv dan Template_Master_Kamar.csv
-- Logo_Resmi_AlHadi.webp
-- Panduan_Pemasangan.md
+## File
+- `Code.gs`: backend, autentikasi sekretariat, database, statistik, pengelolaan kamar, status aktif/alumni, tautan viewer.
+- `Index.html`: antarmuka aplikasi.
+- `Styles.html`: CSS.
+- `Scripts.html`: JavaScript antarmuka (seluruh fungsi berada di dalam tag script).
+- `Template_Migrasi_Data.xlsx`: staging migrasi data santri/kamar.
+- `Database_Schema.csv`: daftar tabel dan kolom.
+- `PANDUAN_PEMASANGAN.md`: pemasangan dan pengujian.
 
-## Penting: dua deployment terpisah
-Google Apps Script hanya punya satu pilihan identitas eksekusi per deployment. Karena sekretariat perlu diverifikasi dengan email Google sementara viewer perlu membaca data tanpa diberi akses langsung ke spreadsheet, buat DUA deployment dari project yang sama:
+## Ketentuan
+- Akun sekretariat: `kesekretariatan.ppmalhadi@gmail.com`.
+- Tidak menggunakan password aplikasi.
+- Satu Google Sheet sebagai database.
+- Admin harus dibuka dari akun Google sekretariat.
+- Link divisi dan pengasuh terpisah, akses baca saja.
+- Form digital mencakup seluruh bidang A–F formulir resmi, termasuk checklist KK dan KTP/KTM.
+- Data santri lama boleh memiliki kolom kosong; jangan mengarang/mengisi data yang tidak tersedia.
+- Nomor induk disimpan sebagai teks 18 digit: 12 digit NSPP + 2 digit tahun masuk + 4 digit nomor urut.
+- Kompleks dan kapasitas kamar dikelola melalui menu Hunian & Kamar.
+- Alumni bersifat opsional dan insidentil.
 
-1. Deployment ADMIN: Execute as = User accessing the web app; Who has access = Google account(s) yang diizinkan. Bagikan Spreadsheet database hanya kepada `kesekretariatan.ppmalhadi@gmail.com`. Buka URL deployment ini untuk dashboard sekretariat. Backend memeriksa `Session.getActiveUser().getEmail()` terhadap email tersebut.
-2. Deployment VIEWER: Execute as = Me (pemilik script); Who has access = Anyone / Anyone with Google account sesuai kebijakan akun. Gunakan URL deployment viewer dengan parameter `?view=divisi&key=...` atau `?view=pengasuh&key=...`. Jalankan `getViewerLinksForBase('URL_DEPLOYMENT_VIEWER')` untuk membentuk link viewer berdasarkan deployment VIEWER.
-
-Jangan memakai deployment viewer sebagai halaman admin. Jangan memakai deployment admin untuk tautan publik divisi/pengasuh.
-
-## Instalasi awal
-1. Buat/siapkan Spreadsheet database yang sudah digunakan.
-2. Buka Extensions > Apps Script.
-3. Perbarui Code.gs, Index.html, Styles.html, Scripts.html dari paket.
-4. Simpan.
-5. Jangan jalankan setupDatabase() lagi bila sheet database sudah terbentuk.
-6. Buat dua deployment sesuai instruksi di atas.
-7. Jalankan getViewerLinks() dari editor untuk memperoleh link viewer.
-
-## Batasan identitas Google
-Pada deployment ADMIN, Apps Script harus dijalankan sebagai user yang mengakses agar email Google aktif bisa diperiksa. Jika akun Google/Workspace atau kebijakan administrator tidak menyediakan email aktif, pembatasan email tidak dapat diverifikasi dan deployment perlu disesuaikan. Pastikan email yang diizinkan benar-benar akun yang digunakan saat membuka URL.
-
-## Keamanan
-Viewer link adalah bearer link: siapa pun yang memiliki URL dan token dapat melihat data viewer yang disediakan. Token harus dijaga dan dapat dirotasi dengan rotateViewerKeys(). Spreadsheet database jangan dibagikan kepada divisi/pengasuh.
+## Catatan keselamatan data
+Jangan jalankan `setupDatabase()` pada spreadsheet yang belum dicadangkan. Fungsi ini membuat sheet yang belum ada dan menambahkan kolom baru yang diperlukan, tanpa menghapus baris lama. Buat salinan spreadsheet terlebih dahulu.
