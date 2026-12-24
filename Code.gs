@@ -129,25 +129,31 @@ function requireAdmin_(token){
   if(email!==ADMIN_EMAIL) throw new Error('Akses ditolak. Silakan buka aplikasi menggunakan akun Google sekretariat yang terdaftar.');
 }
 function getViewerLinksForBase(viewerBaseUrl){
-  const base=String(viewerBaseUrl||'').trim();
+  requireAdmin_('');
+  const base=String(viewerBaseUrl||'').trim().replace(/\/$/,'');
   if(!/^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/exec$/.test(base))
     throw new Error('Masukkan URL deployment VIEWER yang valid (akhiri dengan /exec).');
   const p=PropertiesService.getScriptProperties();
-  const div=base+'?view=divisi&key='+encodeURIComponent(p.getProperty('DIVISI_VIEW_KEY')||'');
-  const peng=base+'?view=pengasuh&key='+encodeURIComponent(p.getProperty('PENGASUH_VIEW_KEY')||'');
-  Logger.log('LINK DIVISI: '+div); Logger.log('LINK PENGASUH: '+peng);
-  return {divisi:div,pengasuh:peng};
+  p.setProperty('VIEWER_BASE_URL',base);
+  return {divisi:base+'?view=divisi&key='+encodeURIComponent(p.getProperty('DIVISI_VIEW_KEY')||''),
+          pengasuh:base+'?view=pengasuh&key='+encodeURIComponent(p.getProperty('PENGASUH_VIEW_KEY')||'')};
 }
 function getViewerLinks(){
-  const base=ScriptApp.getService().getUrl();
-  if(!base) throw new Error('Deploy Web App terlebih dahulu agar URL tersedia.');
+  requireAdmin_('');
+  const base=PropertiesService.getScriptProperties().getProperty('VIEWER_BASE_URL');
+  if(!base) return {divisi:'',pengasuh:''};
   const p=PropertiesService.getScriptProperties();
-  const div=base+'?view=divisi&key='+encodeURIComponent(p.getProperty('DIVISI_VIEW_KEY'));
-  const peng=base+'?view=pengasuh&key='+encodeURIComponent(p.getProperty('PENGASUH_VIEW_KEY'));
-  Logger.log('LINK DIVISI: '+div); Logger.log('LINK PENGASUH: '+peng);
-  return {divisi:div,pengasuh:peng};
+  return {divisi:base+'?view=divisi&key='+encodeURIComponent(p.getProperty('DIVISI_VIEW_KEY')||''),
+          pengasuh:base+'?view=pengasuh&key='+encodeURIComponent(p.getProperty('PENGASUH_VIEW_KEY')||'')};
+}
+function getSavedViewerLink(view){
+  requireAdmin_('');
+  if(view!=='divisi' && view!=='pengasuh') throw new Error('Jenis tautan tidak dikenal.');
+  const links=getViewerLinks();
+  return {url:view==='divisi'?links.divisi:links.pengasuh};
 }
 function rotateViewerKeys(){
+  requireAdmin_('');
   const p=PropertiesService.getScriptProperties();
   p.setProperty('DIVISI_VIEW_KEY',Utilities.getUuid()+Utilities.getUuid());
   p.setProperty('PENGASUH_VIEW_KEY',Utilities.getUuid()+Utilities.getUuid());
@@ -169,7 +175,7 @@ function getPublicData(view,key){
     const pl=placements.find(x=>String(x.ID_SANTRI)===String(r.ID_SANTRI))||{};
     const room=rooms.find(x=>String(x.KAMAR_ID)===String(pl.KAMAR_ID))||{};
     const complex=complexes.find(x=>String(x.KOMPLEK_ID)===String(room.KOMPLEK_ID))||{};
-    return {NAMA_LENGKAP:r.NAMA_LENGKAP,JENIS_KELAMIN:r.JENIS_KELAMIN,
+    return {NAMA_LENGKAP:r.NAMA_LENGKAP,NOMOR_INDUK:r.NOMOR_INDUK||'',JENIS_KELAMIN:r.JENIS_KELAMIN,
       NO_WA_SANTRI:r.NO_WA_SANTRI,NAMA_WALI:f.NAMA_WALI||f.NAMA_AYAH||f.NAMA_IBU||'',WA_WALI:f.WA_WALI||f.WA_AYAH||f.WA_IBU||'',
       KOMPLEK:complex.NAMA_KOMPLEK||'',NAMA_KAMAR:room.NAMA_KAMAR||'',STATUS_SANTRI:'AKTIF'};
   }).sort((a,b)=>String(a.NAMA_LENGKAP).localeCompare(String(b.NAMA_LENGKAP),'id'));
