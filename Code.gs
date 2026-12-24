@@ -129,31 +129,25 @@ function requireAdmin_(token){
   if(email!==ADMIN_EMAIL) throw new Error('Akses ditolak. Silakan buka aplikasi menggunakan akun Google sekretariat yang terdaftar.');
 }
 function getViewerLinksForBase(viewerBaseUrl){
-  requireAdmin_('');
-  const base=String(viewerBaseUrl||'').trim().replace(/\/$/,'');
+  const base=String(viewerBaseUrl||'').trim();
   if(!/^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/exec$/.test(base))
     throw new Error('Masukkan URL deployment VIEWER yang valid (akhiri dengan /exec).');
   const p=PropertiesService.getScriptProperties();
-  p.setProperty('VIEWER_BASE_URL',base);
-  return {divisi:base+'?view=divisi&key='+encodeURIComponent(p.getProperty('DIVISI_VIEW_KEY')||''),
-          pengasuh:base+'?view=pengasuh&key='+encodeURIComponent(p.getProperty('PENGASUH_VIEW_KEY')||'')};
+  const div=base+'?view=divisi&key='+encodeURIComponent(p.getProperty('DIVISI_VIEW_KEY')||'');
+  const peng=base+'?view=pengasuh&key='+encodeURIComponent(p.getProperty('PENGASUH_VIEW_KEY')||'');
+  Logger.log('LINK DIVISI: '+div); Logger.log('LINK PENGASUH: '+peng);
+  return {divisi:div,pengasuh:peng};
 }
 function getViewerLinks(){
-  requireAdmin_('');
-  const base=PropertiesService.getScriptProperties().getProperty('VIEWER_BASE_URL');
-  if(!base) return {divisi:'',pengasuh:''};
+  const base=ScriptApp.getService().getUrl();
+  if(!base) throw new Error('Deploy Web App terlebih dahulu agar URL tersedia.');
   const p=PropertiesService.getScriptProperties();
-  return {divisi:base+'?view=divisi&key='+encodeURIComponent(p.getProperty('DIVISI_VIEW_KEY')||''),
-          pengasuh:base+'?view=pengasuh&key='+encodeURIComponent(p.getProperty('PENGASUH_VIEW_KEY')||'')};
-}
-function getSavedViewerLink(view){
-  requireAdmin_('');
-  if(view!=='divisi' && view!=='pengasuh') throw new Error('Jenis tautan tidak dikenal.');
-  const links=getViewerLinks();
-  return {url:view==='divisi'?links.divisi:links.pengasuh};
+  const div=base+'?view=divisi&key='+encodeURIComponent(p.getProperty('DIVISI_VIEW_KEY'));
+  const peng=base+'?view=pengasuh&key='+encodeURIComponent(p.getProperty('PENGASUH_VIEW_KEY'));
+  Logger.log('LINK DIVISI: '+div); Logger.log('LINK PENGASUH: '+peng);
+  return {divisi:div,pengasuh:peng};
 }
 function rotateViewerKeys(){
-  requireAdmin_('');
   const p=PropertiesService.getScriptProperties();
   p.setProperty('DIVISI_VIEW_KEY',Utilities.getUuid()+Utilities.getUuid());
   p.setProperty('PENGASUH_VIEW_KEY',Utilities.getUuid()+Utilities.getUuid());
@@ -167,75 +161,28 @@ function validateViewer_(view,key){
 
 function getPublicData(view,key){
   validateViewer_(view,key);
-  const cache=CacheService.getScriptCache();
-  const cacheKey='PUBLIC_PAYLOAD_'+view;
-  const cached=cache.get(cacheKey);
-  if(cached){try{return JSON.parse(cached);}catch(e){}}
-
-  // Read each required sheet once, then use maps instead of repeated find/filter scans.
-  const all=rows_('MASTER_SANTRI');
-  const active=all.filter(r=>String(r.STATUS_SANTRI)==='AKTIF');
-  const families=rows_('DATA_KELUARGA');
-  const placements=rows_('RIWAYAT_KAMAR').filter(x=>!x.TANGGAL_SELESAI);
-  const rooms=rows_('MASTER_KAMAR');
-  const complexes=rows_('MASTER_KOMPLEK');
-
-  const familyById=new Map(families.map(x=>[String(x.ID_SANTRI),x]));
-  const placementById=new Map(placements.map(x=>[String(x.ID_SANTRI),x]));
-  const roomById=new Map(rooms.map(x=>[String(x.KAMAR_ID),x]));
-  const complexById=new Map(complexes.map(x=>[String(x.KOMPLEK_ID),x]));
-
+  const active=rows_('MASTER_SANTRI').filter(r=>String(r.STATUS_SANTRI)==='AKTIF');
+  const families=rows_('DATA_KELUARGA'), placements=rows_('RIWAYAT_KAMAR').filter(x=>!x.TANGGAL_SELESAI);
+  const rooms=rows_('MASTER_KAMAR'), complexes=rows_('MASTER_KOMPLEK');
   const students=active.map(r=>{
-    const f=familyById.get(String(r.ID_SANTRI))||{};
-    const p=placementById.get(String(r.ID_SANTRI))||{};
-    const room=roomById.get(String(p.KAMAR_ID))||{};
-    const complex=complexById.get(String(room.KOMPLEK_ID))||{};
-    return {NAMA_LENGKAP:r.NAMA_LENGKAP,NOMOR_INDUK:r.NOMOR_INDUK||'',JENIS_KELAMIN:r.JENIS_KELAMIN,
+    const f=families.find(x=>String(x.ID_SANTRI)===String(r.ID_SANTRI))||{};
+    const pl=placements.find(x=>String(x.ID_SANTRI)===String(r.ID_SANTRI))||{};
+    const room=rooms.find(x=>String(x.KAMAR_ID)===String(pl.KAMAR_ID))||{};
+    const complex=complexes.find(x=>String(x.KOMPLEK_ID)===String(room.KOMPLEK_ID))||{};
+    return {NAMA_LENGKAP:r.NAMA_LENGKAP,JENIS_KELAMIN:r.JENIS_KELAMIN,
       NO_WA_SANTRI:r.NO_WA_SANTRI,NAMA_WALI:f.NAMA_WALI||f.NAMA_AYAH||f.NAMA_IBU||'',WA_WALI:f.WA_WALI||f.WA_AYAH||f.WA_IBU||'',
       KOMPLEK:complex.NAMA_KOMPLEK||'',NAMA_KAMAR:room.NAMA_KAMAR||'',STATUS_SANTRI:'AKTIF'};
   }).sort((a,b)=>String(a.NAMA_LENGKAP).localeCompare(String(b.NAMA_LENGKAP),'id'));
-
-  // Build room occupants in one pass rather than scanning every student for every room.
-  const occupantsByRoom=new Map();
-  students.forEach(st=>{
-    const k=String(st.KOMPLEK)+'|'+String(st.NAMA_KAMAR);
-    if(!occupantsByRoom.has(k))occupantsByRoom.set(k,[]);
-    occupantsByRoom.get(k).push(st.NAMA_LENGKAP);
-  });
+  const male=students.filter(s=>s.JENIS_KELAMIN==='L'), female=students.filter(s=>s.JENIS_KELAMIN==='P');
   const roomMap=rooms.map(room=>{
-    const complex=complexById.get(String(room.KOMPLEK_ID))||{};
-    const k=String(complex.NAMA_KOMPLEK||'')+'|'+String(room.NAMA_KAMAR||'');
-    const occupants=occupantsByRoom.get(k)||[];
+    const complex=complexes.find(c=>String(c.KOMPLEK_ID)===String(room.KOMPLEK_ID))||{};
+    const occupants=students.filter(s=>String(s.NAMA_KAMAR)===String(room.NAMA_KAMAR)&&String(s.KOMPLEK)===String(complex.NAMA_KOMPLEK));
     return {KOMPLEK:complex.NAMA_KOMPLEK||'',NAMA_KAMAR:room.NAMA_KAMAR,KAPASITAS:Number(room.KAPASITAS)||3,
-      PENGHUNI:occupants,JUMLAH:occupants.length};
+      PENGHUNI:occupants.map(s=>s.NAMA_LENGKAP),JUMLAH:occupants.length};
   });
-
-  const total=all.length, counts={AKTIF:0,ALUMNI:0,CALON_SANTRI:0,CUTI:0,NONAKTIF:0,KELUAR:0};
-  let male=0,female=0;
-  all.forEach(r=>{const st=String(r.STATUS_SANTRI||'');if(counts[st]!==undefined)counts[st]++;if(String(r.JENIS_KELAMIN)==='L')male++;else if(String(r.JENIS_KELAMIN)==='P')female++;});
-  const months={};
-  all.forEach(r=>{if(r.TANGGAL_DAFTAR){const d=new Date(r.TANGGAL_DAFTAR);if(!isNaN(d)){const k=Utilities.formatDate(d,APP.timezone,'yyyy-MM');months[k]=(months[k]||0)+1;}}});
-  const dashboard={total,active:counts.AKTIF,alumni:counts.ALUMNI,calon:counts.CALON_SANTRI,cuti:counts.CUTI,nonaktif:counts.NONAKTIF,keluar:counts.KELUAR,male,female,
-    malePct:total?Math.round(male/total*100):0,femalePct:total?Math.round(female/total*100):0,
-    trend:Object.keys(months).sort().slice(-12).map(k=>({period:k,count:months[k]}))};
-
-  const result={role:view,dashboard:dashboard,students:students,rooms:roomMap};
-  // Monitoring is fetched separately so the first screen does not wait for historical records.
-  // Cache the core directory payload briefly; cache failure never blocks the response.
-  try{const payload=JSON.stringify(result);if(payload.length<95000)cache.put(cacheKey,payload,45);}catch(e){}
-  return result;
+  return {role:view,dashboard:dashboard_(),monitoring:view==='pengasuh'?monitoringSummary_('2027','year'):null,students:students,male:male,female:female,rooms:roomMap};
 }
-
-function getPublicMonitoring(view,key,year,mode,period){
-  validateViewer_(view,key);
-  if(view!=='pengasuh')throw new Error('Monitoring hanya tersedia untuk pengasuh.');
-  const y=String(year||'2027'),m=String(mode||'year'),p=String(period||'');
-  const cache=CacheService.getScriptCache(),ck='PUB_MON_'+y+'_'+m+'_'+p;
-  const hit=cache.get(ck);if(hit){try{return JSON.parse(hit);}catch(e){}}
-  const data=monitoringSummary_(y,m,p);
-  try{const payload=JSON.stringify(data);if(payload.length<95000)cache.put(ck,payload,45);}catch(e){}
-  return data;
-}
+/** Membuat sheet rekam keaktifan saat pertama kali dipakai; tidak mengubah sheet lain. */
 function ensureActivitySheet_(){
   const ss=SpreadsheetApp.getActive();
   let sh=ss.getSheetByName('REKAM_KEAKTIFAN');
