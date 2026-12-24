@@ -7,7 +7,7 @@ function call(fn,args,ok){const r=google.script.run.withSuccessHandler(ok).withF
 function init(){
  $('year').textContent=new Date().getFullYear();
  if(VIEW==='admin'){$('publicMonitoringPanel').classList.add('hidden');$('monitoringNav').classList.remove('hidden');$('userName').textContent='Sekretariat';$('userRole').textContent='Akun Google terverifikasi';loadSavedViewerBase();call('getAdminData',[''],d=>{showAdmin(d);});}
- else {$('adminExportPanel').classList.add('hidden');$('monitoringNav').classList.add('hidden');$('publicMonitoringPanel').classList.toggle('hidden',VIEW!=='pengasuh');$('viewerSharePanel').classList.add('hidden'); $('roomNav').classList.add('hidden'); $('alumniNav').classList.add('hidden'); $('studentNav').classList.remove('hidden');$('userName').textContent=VIEW==='divisi'?'Akses Divisi':'Akses Pengasuh';$('userRole').textContent='Tampilan baca saja';call('getPublicData',[VIEW,VIEW_KEY],data=>{showPublic(data);}); }
+ else {$('monitoringNav').classList.add('hidden');$('publicMonitoringPanel').classList.toggle('hidden',VIEW!=='pengasuh');$('viewerSharePanel').classList.add('hidden'); $('roomNav').classList.add('hidden'); $('alumniNav').classList.add('hidden'); $('studentNav').classList.remove('hidden');$('userName').textContent=VIEW==='divisi'?'Akses Divisi':'Akses Pengasuh';$('userRole').textContent='Tampilan baca saja';call('getPublicData',[VIEW,VIEW_KEY],data=>{showPublic(data);}); }
  document.querySelectorAll('.nav[data-view]').forEach(b=>b.addEventListener('click',()=>switchView(b.dataset.view)));
 
  $('addBtn').addEventListener('click',()=>open('studentModal'));
@@ -27,11 +27,30 @@ function init(){
  $('exportAllExcel').addEventListener('click',exportDirectoryExcel);
  $('downloadRoomMap').addEventListener('click',downloadRoomMap);
  $('downloadRoomMapAdmin').addEventListener('click',downloadRoomMap);
- $('exportFullDatabase').addEventListener('click',exportFullDatabaseXlsx);
- $('exportActiveDirectory').addEventListener('click',exportActiveDirectoryXlsx);
+ $('exportStudentsModule').addEventListener('click',()=>exportMenuModule('students',$('exportStudentsModule')));
+ $('exportFamilyModule').addEventListener('click',()=>exportMenuModule('family',$('exportFamilyModule')));
+ $('exportAcademicModule').addEventListener('click',()=>exportMenuModule('academic',$('exportAcademicModule')));
+ $('exportRoomsModule').addEventListener('click',()=>exportMenuModule('rooms',$('exportRoomsModule')));
+ $('exportMonitoringModule').addEventListener('click',()=>exportMenuModule('monitoring',$('exportMonitoringModule')));
+ $('exportAlumniModule').addEventListener('click',()=>exportMenuModule('alumni',$('exportAlumniModule')));
+
 
  $('directorySearch').addEventListener('input',filterDirectory);
  $('search').addEventListener('input',()=>call('searchStudents',[ADMIN_TOKEN,$('search').value],renderStudents));
+}
+
+
+function exportMenuModule(moduleKey, button){
+ const labels={students:'Unduh Data Santri XLSX',rooms:'Unduh Hunian & Kamar XLSX',monitoring:'Unduh Monitoring XLSX',alumni:'Unduh Alumni XLSX'};
+ const label=labels[moduleKey]||'Unduh XLSX';
+ if(!confirm('Unduh data pada bagian '+moduleKey+'? File hanya berisi tabel yang terkait dengan bagian ini.')) return;
+ button.disabled=true; button.textContent='Menyiapkan...';
+ notice('Menyiapkan file Excel untuk bagian '+moduleKey+'. Mohon tunggu.');
+ call('exportMenuModuleXlsx',[ADMIN_TOKEN,moduleKey],result=>{
+   button.disabled=false; button.textContent=label;
+   if(result&&result.url){const a=document.createElement('a');a.href=result.url;a.target='_blank';a.rel='noopener';document.body.appendChild(a);a.click();a.remove();notice('File '+result.name+' berhasil disiapkan.','success');}
+   else notice('File ekspor tidak berhasil dibuat.','error');
+ });
 }
 
 function setExportButtonBusy(button, busy, label){
