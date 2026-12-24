@@ -3,9 +3,7 @@
  <aside class="sidebar"><div class="brand"><div class="brand-mark">AH</div><div><b>AL-HADI</b><small>SISTEM DATA SANTRI</small></div></div>
  <nav><button class="nav active" data-view="dashboard">▦ <span>Dashboard</span></button><button class="nav" data-view="students" id="studentNav">♙ <span>Daftar Santri</span></button><button class="nav" data-view="rooms" id="roomNav">⌂ <span>Hunian & Kamar</span></button><button class="nav" data-view="alumni" id="alumniNav">▤ <span>Laporan Alumni</span></button><button class="nav" data-view="monitoring" id="monitoringNav">▥ <span>Monitoring Keaktifan</span></button>
  
- <div class="nav-separator"></div>
- <button class="nav" type="button" id="shareDivisionNav">↗ <span>Bagikan link pengurus</span></button>
- <button class="nav" type="button" id="shareGuardianNav">↗ <span>Bagikan link pengasuh</span></button><div class="nav-note">PONDOK PESANTREN MAHASISWA</div></nav>
+ <div class="nav-note">PONDOK PESANTREN MAHASISWA</div></nav>
  <div class="side-bottom"><i></i> Sistem Informasi Al-Hadi</div></aside>
  <main class="main"><header class="topbar"><div><div class="eyebrow">PONDOK PESANTREN MAHASISWA AL-HADI YOGYAKARTA</div><h1 id="pageTitle">Dashboard</h1></div><div class="profile" id="profile"><span class="avatar">AH</span><div><b id="userName">Akses Pengunjung</b><small id="userRole">Memuat tampilan...</small></div></div></header>
  <div id="notice" class="notice hidden"></div>
@@ -22,11 +20,10 @@
  </div>
  <div class="tools"><input id="directorySearch" placeholder="Cari nama santri...">
  <button class="primary" id="exportAllExcel">Unduh Semua Excel</button>
- <button class="secondary" id="exportMaleExcel">Unduh Putra</button>
- <button class="secondary" id="exportFemaleExcel">Unduh Putri</button></div>
+</div>
  </div>
  <div class="panel table-panel"><div class="table-wrap"><table><thead id="studentTableHead"><tr><th>Nomor Induk</th><th>Nama Santri</th><th>Jenis Kelamin</th><th>HP Santri</th><th>Wali</th><th>HP Wali</th><th>Kompleks / Kamar</th><th>Status</th><th id="actionHead">Aksi</th></tr></thead><tbody id="studentRows"></tbody></table></div></div>
- <article class="panel" id="roomDirectory"><div class="panel-head"><div><h3>Pemetaan Kompleks dan Kamar</h3><p>Penghuni dan kapasitas kamar</p></div></div><div id="publicRooms" class="room-grid"></div></article>
+ <article class="panel" id="roomDirectory"><div class="panel-head"><div><h3>Pemetaan Kompleks dan Kamar</h3><p>Penghuni dan kapasitas kamar</p></div><button type="button" class="secondary" id="downloadRoomMap">Unduh Denah Kamar</button></div><div id="publicRooms" class="room-grid"></div></article>
  </section>
  <section id="monitoringView" class="hidden"><div class="toolbar"><div><h2>Monitoring Keaktifan Santri</h2><p>Rekam jejak bulanan dimulai Januari 2027. Data tersimpan sebagai snapshot dan tidak berubah saat master santri diperbarui.</p></div></div>
  <article class="panel"><div class="form-grid"><label>Periode pencatatan<input type="month" id="activityPeriod" min="2027-01" value="2027-01"></label><div class="tools align-end"><button class="primary" id="loadActivity">Muat daftar santri</button><button class="secondary" id="saveActivity">Simpan rekaman bulanan</button></div></div><p class="form-note">Pilih bulan, muat daftar dari database induk, sesuaikan status keaktifan setiap santri, lalu simpan. Bulan yang sudah direkam akan dimuat kembali untuk ditinjau atau dikoreksi.</p><div id="activityMessage" class="notice hidden"></div></article>
@@ -38,7 +35,7 @@
  <section id="roomsView" class="hidden"><div class="toolbar"><div><h2>Pengaturan Hunian</h2><p>Kelola kompleks, kamar, dan kapasitas tanpa mengubah kode aplikasi.</p></div></div>
  <div class="content-grid"><article class="panel"><h3>Tambah / Ubah Kompleks</h3><form id="complexForm"><input type="hidden" name="id"><label>Nama kompleks<input name="name" required placeholder="Contoh: Muhajirin"></label><label>Jenis kelamin penghuni<select name="gender"><option value="L">Putra</option><option value="P">Putri</option></select></label><label>Keterangan<input name="note"></label><button class="primary">Simpan Kompleks</button></form></article>
  <article class="panel"><h3>Tambah / Ubah Kamar</h3><form id="roomForm"><input type="hidden" name="id"><label>Kompleks<select name="complexId" id="complexSelect" required></select></label><label>Kode / nama kamar<input name="name" required placeholder="Contoh: M_01"></label><label>Kapasitas<input name="capacity" type="number" min="0" value="3"></label><label>Status<select name="status"><option>AKTIF</option><option>NONAKTIF</option></select></label><button class="primary">Simpan Kamar</button></form></article></div>
- <article class="panel"><div class="panel-head"><h3>Daftar Kompleks dan Kamar</h3></div><div id="adminRooms"></div></article></section>
+ <article class="panel"><div class="panel-head"><h3>Daftar Kompleks dan Kamar</h3><button type="button" class="secondary" id="downloadRoomMapAdmin">Unduh Denah Kamar</button></div><div id="adminRooms"></div></article></section>
  <footer>© <span id="year"></span> Pondok Pesantren Mahasiswa Al-Hadi Yogyakarta</footer></main></div>
  <div class="modal hidden" id="studentModal"><div class="modal-card"><div class="modal-head"><div><h3>Tambah Santri</h3><p>Nomor induk dimasukkan sesuai aturan resmi.</p></div><button class="close" id="closeModal">×</button></div><form id="studentForm"><label>Nomor induk resmi <em>*</em><input name="nomorInduk" required></label><label>Nama lengkap <em>*</em><input name="nama" required></label><div class="form-grid"><label>NIK<input name="nik"></label><label>Nomor KK<input name="noKK"></label></div><div class="form-grid"><label>NISN / NIM<input name="nisn"></label><label>Jenis kelamin<select name="jenisKelamin"><option value="">Pilih</option><option value="L">Laki-laki</option><option value="P">Perempuan</option></select></label></div><div class="form-grid"><label>Tempat lahir<input name="tempatLahir"></label><label>Tanggal lahir<input name="tanggalLahir" type="date"></label></div><div class="form-grid"><label>WhatsApp<input name="wa"></label><label>Email<input name="email" type="email"></label></div>
 <h4>Data keluarga / wali</h4>
