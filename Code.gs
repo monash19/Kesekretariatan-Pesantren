@@ -167,28 +167,64 @@ function validateViewer_(view,key){
 
 function getPublicData(view,key){
   validateViewer_(view,key);
-  const active=rows_('MASTER_SANTRI').filter(r=>String(r.STATUS_SANTRI)==='AKTIF');
-  const families=rows_('DATA_KELUARGA'), placements=rows_('RIWAYAT_KAMAR').filter(x=>!x.TANGGAL_SELESAI);
-  const rooms=rows_('MASTER_KAMAR'), complexes=rows_('MASTER_KOMPLEK');
+  const cache=CacheService.getScriptCache();
+  const cacheKey='PUBLIC_PAYLOAD_'+view;
+  const cached=cache.get(cacheKey);
+  if(cached){try{return JSON.parse(cached);}catch(e){}}
+
+  // Read each required sheet once, then use maps instead of repeated find/filter scans.
+  const all=rows_('MASTER_SANTRI');
+  const active=all.filter(r=>String(r.STATUS_SANTRI)==='AKTIF');
+  const families=rows_('DATA_KELUARGA');
+  const placements=rows_('RIWAYAT_KAMAR').filter(x=>!x.TANGGAL_SELESAI);
+  const rooms=rows_('MASTER_KAMAR');
+  const complexes=rows_('MASTER_KOMPLEK');
+
+  const familyById=new Map(families.map(x=>[String(x.ID_SANTRI),x]));
+  const placementById=new Map(placements.map(x=>[String(x.ID_SANTRI),x]));
+  const roomById=new Map(rooms.map(x=>[String(x.KAMAR_ID),x]));
+  const complexById=new Map(complexes.map(x=>[String(x.KOMPLEK_ID),x]));
+
   const students=active.map(r=>{
-    const f=families.find(x=>String(x.ID_SANTRI)===String(r.ID_SANTRI))||{};
-    const pl=placements.find(x=>String(x.ID_SANTRI)===String(r.ID_SANTRI))||{};
-    const room=rooms.find(x=>String(x.KAMAR_ID)===String(pl.KAMAR_ID))||{};
-    const complex=complexes.find(x=>String(x.KOMPLEK_ID)===String(room.KOMPLEK_ID))||{};
+    const f=familyById.get(String(r.ID_SANTRI))||{};
+    const p=placementById.get(String(r.ID_SANTRI))||{};
+    const room=roomById.get(String(p.KAMAR_ID))||{};
+    const complex=complexById.get(String(room.KOMPLEK_ID))||{};
     return {NAMA_LENGKAP:r.NAMA_LENGKAP,NOMOR_INDUK:r.NOMOR_INDUK||'',JENIS_KELAMIN:r.JENIS_KELAMIN,
       NO_WA_SANTRI:r.NO_WA_SANTRI,NAMA_WALI:f.NAMA_WALI||f.NAMA_AYAH||f.NAMA_IBU||'',WA_WALI:f.WA_WALI||f.WA_AYAH||f.WA_IBU||'',
       KOMPLEK:complex.NAMA_KOMPLEK||'',NAMA_KAMAR:room.NAMA_KAMAR||'',STATUS_SANTRI:'AKTIF'};
   }).sort((a,b)=>String(a.NAMA_LENGKAP).localeCompare(String(b.NAMA_LENGKAP),'id'));
-  const male=students.filter(s=>s.JENIS_KELAMIN==='L'), female=students.filter(s=>s.JENIS_KELAMIN==='P');
-  const roomMap=rooms.map(room=>{
-    const complex=complexes.find(c=>String(c.KOMPLEK_ID)===String(room.KOMPLEK_ID))||{};
-    const occupants=students.filter(s=>String(s.NAMA_KAMAR)===String(room.NAMA_KAMAR)&&String(s.KOMPLEK)===String(complex.NAMA_KOMPLEK));
-    return {KOMPLEK:complex.NAMA_KOMPLEK||'',NAMA_KAMAR:room.NAMA_KAMAR,KAPASITAS:Number(room.KAPASITAS)||3,
-      PENGHUNI:occupants.map(s=>s.NAMA_LENGKAP),JUMLAH:occupants.length};
+
+  // Build room occupants in one pass rather than scanning every student for every room.
+  const occupantsByRoom=new Map();
+  students.forEach(st=>{
+    const k=String(st.KOMPLEK)+'|'+String(st.NAMA_KAMAR);
+    if(!occupantsByRoom.has(k))occupantsByRoom.set(k,[]);
+    occupantsByRoom.get(k).push(st.NAMA_LENGKAP);
   });
-  return {role:view,dashboard:dashboard_(),monitoring:view==='pengasuh'?monitoringSummary_('2027','year'):null,students:students,male:male,female:female,rooms:roomMap};
+  const roomMap=rooms.map(room=>{
+    const complex=complexById.get(String(room.KOMPLEK_ID))||{};
+    const k=String(complex.NAMA_KOMPLEK||'')+'|'+String(room.NAMA_KAMAR||'');
+    const occupants=occupantsByRoom.get(k)||[];
+    return {KOMPLEK:complex.NAMA_KOMPLEK||'',NAMA_KAMAR:room.NAMA_KAMAR,KAPASITAS:Number(room.KAPASITAS)||3,
+      PENGHUNI:occupants,JUMLAH:occupants.length};
+  });
+
+  const total=all.length, count=status=>all.filter(r=>String(r.STATUS_SANTRI)===status).length;
+  const male=all.filter(r=>String(r.JENIS_KELAMIN)==='L').length;
+  const female=all.filter(r=>String(r.JENIS_KELAMIN)==='P').length;
+  const months={};
+  all.forEach(r=>{if(r.TANGGAL_DAFTAR){const d=new Date(r.TANGGAL_DAFTAR);if(!isNaN(d)){const k=Utilities.formatDate(d,APP.timezone,'yyyy-MM');months[k]=(months[k]||0)+1;}}});
+  const dashboard={total,active:count('AKTIF'),alumni:count('ALUMNI'),calon:count('CALON_SANTRI'),cuti:count('CUTI'),nonaktif:count('NONAKTIF'),keluar:count('KELUAR'),male,female,
+    malePct:total?Math.round(male/total*100):0,femalePct:total?Math.round(female/total*100):0,
+    trend:Object.keys(months).sort().slice(-12).map(k=>({period:k,count:months[k]}))};
+
+  const result={role:view,dashboard:dashboard,monitoring:view==='pengasuh'?monitoringSummary_('2027','year'):null,
+    students:students,male:students.filter(s=>s.JENIS_KELAMIN==='L'),female:students.filter(s=>s.JENIS_KELAMIN==='P'),rooms:roomMap};
+  // Cache for a short period to speed repeated visits; failures/large payloads do not block response.
+  try{const payload=JSON.stringify(result);if(payload.length<95000)cache.put(cacheKey,payload,30);}catch(e){}
+  return result;
 }
-/** Membuat sheet rekam keaktifan saat pertama kali dipakai; tidak mengubah sheet lain. */
 function ensureActivitySheet_(){
   const ss=SpreadsheetApp.getActive();
   let sh=ss.getSheetByName('REKAM_KEAKTIFAN');

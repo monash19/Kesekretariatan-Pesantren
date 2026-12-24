@@ -4,10 +4,30 @@ const $=id=>document.getElementById(id);
 function notice(m,t=''){const n=$('notice');n.textContent=m;n.className='notice '+t;n.classList.remove('hidden');}
 function fail(e){notice(e&&e.message?e.message:String(e),'error');}
 function call(fn,args,ok){const r=google.script.run.withSuccessHandler(ok).withFailureHandler(fail);r[fn](...args);}
+
+function loadPublicViewer(){
+ const panel=$('initialLoading'),title=$('loadingTitle'),message=$('loadingMessage');
+ if(panel)panel.classList.remove('hidden');
+ let finished=false;
+ const timer=setTimeout(()=>{
+  if(!finished&&message)message.textContent='Koneksi masih diproses Google. Jika lebih dari 30 detik, muat ulang halaman atau periksa izin deployment viewer.';
+ },15000);
+ google.script.run.withSuccessHandler(data=>{
+  finished=true;clearTimeout(timer);
+  if(panel)panel.classList.add('hidden');
+  showPublic(data);
+ }).withFailureHandler(err=>{
+  finished=true;clearTimeout(timer);
+  if(title)title.textContent='Data belum berhasil dimuat';
+  if(message)message.textContent=err&&err.message?err.message:'Terjadi kendala saat mengambil data. Silakan muat ulang.';
+  if(panel)panel.classList.remove('hidden');
+ }).getPublicData(VIEW,VIEW_KEY);
+}
+
 function init(){
  $('year').textContent=new Date().getFullYear();
  if(VIEW==='admin'){$('publicMonitoringPanel').classList.add('hidden');$('publicDashboardGender').classList.add('hidden');call('getViewerLinks',[],links=>{SAVED_VIEWER_LINKS=links||{};});$('monitoringNav').classList.remove('hidden');$('shareDivisionNav').classList.remove('hidden');$('shareGuardianNav').classList.remove('hidden'); $('userName').textContent='Sekretariat';$('userRole').textContent='Akun Google terverifikasi';call('getAdminData',[''],d=>{showAdmin(d);});}
- else {$('monitoringNav').classList.add('hidden');$('publicMonitoringPanel').classList.toggle('hidden',VIEW!=='pengasuh');$('shareDivisionNav').classList.add('hidden');$('shareGuardianNav').classList.add('hidden'); $('viewerSharePanel').classList.add('hidden'); $('roomNav').classList.add('hidden'); $('alumniNav').classList.add('hidden'); $('studentNav').classList.remove('hidden');$('userName').textContent=VIEW==='divisi'?'Akses Divisi':'Akses Pengasuh';$('userRole').textContent='Tampilan baca saja';call('getPublicData',[VIEW,VIEW_KEY],data=>{showPublic(data);}); }
+ else {$('monitoringNav').classList.add('hidden');$('publicMonitoringPanel').classList.toggle('hidden',VIEW!=='pengasuh');$('shareDivisionNav').classList.add('hidden');$('shareGuardianNav').classList.add('hidden'); $('viewerSharePanel').classList.add('hidden'); $('roomNav').classList.add('hidden'); $('alumniNav').classList.add('hidden'); $('studentNav').classList.remove('hidden');$('userName').textContent=VIEW==='divisi'?'Akses Divisi':'Akses Pengasuh';$('userRole').textContent='Tampilan baca saja';loadPublicViewer(); }
  document.querySelectorAll('.nav[data-view]').forEach(b=>b.addEventListener('click',()=>switchView(b.dataset.view)));
 
  $('addBtn').addEventListener('click',()=>open('studentModal'));
