@@ -31,6 +31,12 @@ button:disabled{opacity:.65;cursor:wait}
 #attendanceView .table-wrap{overflow-x:auto}
 #attendanceView input[type=checkbox]{width:18px;height:18px;accent-color:var(--green)}
 @media(max-width:900px){.sidebar{width:220px}.main{padding:20px}.nav span{font-size:13px}}
+
+.directory-tools{margin:12px 0}.directory-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-bottom:14px}
+.directory-tools .tools{display:flex;gap:8px;flex-wrap:wrap}.directory-tools .tools input{min-width:200px;flex:1}
+@media(max-width:700px){.directory-stats{grid-template-columns:1fr 1fr}.directory-tools .tools>*{width:100%}}
+
+#monitoringView .form-grid{align-items:end}#monitoringView select{min-width:135px}.activity-status{min-width:145px}.align-end{align-items:end}.activity-status{padding:7px;border:1px solid var(--line);border-radius:7px;background:white}
 </style>
 
 

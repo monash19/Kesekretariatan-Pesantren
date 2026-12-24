@@ -20,7 +20,8 @@ const APP = {
     KONFIGURASI:['KEY','VALUE','KETERANGAN'],
     MASTER_REFERENSI:['KATEGORI','KODE','LABEL','STATUS'],
     LOG_INTEGRASI:['ID_LOG','WAKTU','PLATFORM','ARAH','STATUS','JUMLAH_DATA','PESAN'],
-    ARSIP_ALUMNI:['ID_ARSIP','ID_SANTRI','NOMOR_INDUK','NAMA_LENGKAP','TANGGAL_ALUMNI','ALASAN']
+    ARSIP_ALUMNI:['ID_ARSIP','ID_SANTRI','NOMOR_INDUK','NAMA_LENGKAP','TANGGAL_ALUMNI','ALASAN'],
+    REKAM_KEAKTIFAN:['ID_REKAM','PERIODE','ID_SANTRI','NOMOR_INDUK','NAMA_LENGKAP','JENIS_KELAMIN','PROGRAM_SANTRI','KOMPLEK','NAMA_KAMAR','STATUS_KEAKTIFAN','TANGGAL_REKAM','DICATAT_OLEH','UPDATED_AT']
   }
 };
 
@@ -168,9 +169,9 @@ function getPublicData(view,key){
     const pl=placements.find(x=>String(x.ID_SANTRI)===String(r.ID_SANTRI))||{};
     const room=rooms.find(x=>String(x.KAMAR_ID)===String(pl.KAMAR_ID))||{};
     const complex=complexes.find(x=>String(x.KOMPLEK_ID)===String(room.KOMPLEK_ID))||{};
-    return {ID_SANTRI:r.ID_SANTRI,NOMOR_INDUK:r.NOMOR_INDUK,NAMA_LENGKAP:r.NAMA_LENGKAP,JENIS_KELAMIN:r.JENIS_KELAMIN,
+    return {NAMA_LENGKAP:r.NAMA_LENGKAP,JENIS_KELAMIN:r.JENIS_KELAMIN,
       NO_WA_SANTRI:r.NO_WA_SANTRI,NAMA_WALI:f.NAMA_WALI||f.NAMA_AYAH||f.NAMA_IBU||'',WA_WALI:f.WA_WALI||f.WA_AYAH||f.WA_IBU||'',
-      KOMPLEK:complex.NAMA_KOMPLEK||'',NAMA_KAMAR:room.NAMA_KAMAR||'',STATUS_SANTRI:r.STATUS_SANTRI};
+      KOMPLEK:complex.NAMA_KOMPLEK||'',NAMA_KAMAR:room.NAMA_KAMAR||'',STATUS_SANTRI:'AKTIF'};
   }).sort((a,b)=>String(a.NAMA_LENGKAP).localeCompare(String(b.NAMA_LENGKAP),'id'));
   const male=students.filter(s=>s.JENIS_KELAMIN==='L'), female=students.filter(s=>s.JENIS_KELAMIN==='P');
   const roomMap=rooms.map(room=>{
@@ -179,8 +180,75 @@ function getPublicData(view,key){
     return {KOMPLEK:complex.NAMA_KOMPLEK||'',NAMA_KAMAR:room.NAMA_KAMAR,KAPASITAS:Number(room.KAPASITAS)||3,
       PENGHUNI:occupants.map(s=>s.NAMA_LENGKAP),JUMLAH:occupants.length};
   });
-  return {role:view,dashboard:dashboard_(),students:students,male:male,female:female,rooms:roomMap};
+  return {role:view,dashboard:dashboard_(),monitoring:view==='pengasuh'?monitoringSummary_('2027','year'):null,students:students,male:male,female:female,rooms:roomMap};
 }
+/** Membuat sheet rekam keaktifan saat pertama kali dipakai; tidak mengubah sheet lain. */
+function ensureActivitySheet_(){
+  const ss=SpreadsheetApp.getActive();
+  let sh=ss.getSheetByName('REKAM_KEAKTIFAN');
+  const headers=APP.sheets.REKAM_KEAKTIFAN;
+  if(!sh){sh=ss.insertSheet('REKAM_KEAKTIFAN');sh.getRange(1,1,1,headers.length).setValues([headers]).setBackground('#173f35').setFontColor('#e5c36a').setFontWeight('bold');sh.setFrozenRows(1);sh.autoResizeColumns(1,headers.length);}
+  else if(sh.getLastRow()===0){sh.getRange(1,1,1,headers.length).setValues([headers]);sh.setFrozenRows(1);}
+  else {const old=sh.getRange(1,1,1,sh.getLastColumn()).getValues()[0];const missing=headers.filter(x=>!old.includes(x));if(missing.length)sh.getRange(1,old.length+1,1,missing.length).setValues([missing]);}
+  return sh;
+}
+function validPeriod_(period){
+  const s=String(period||'');if(!/^202[7-9]-(0[1-9]|1[0-2])$|^20[3-9]\d-(0[1-9]|1[0-2])$/.test(s))throw new Error('Periode rekam keaktifan dimulai Januari 2027. Pilih bulan tahun 2027 atau sesudahnya.');return s;
+}
+function getMonthlyRoster(token,period){
+  requireAdmin_(token);period=validPeriod_(period);ensureActivitySheet_();
+  const existing=rows_('REKAM_KEAKTIFAN').filter(r=>String(r.PERIODE)===period);
+  if(existing.length)return {period:period,exists:true,rows:existing.sort((a,b)=>String(a.NAMA_LENGKAP).localeCompare(String(b.NAMA_LENGKAP),'id'))};
+  const master=rows_('MASTER_SANTRI');const families=rows_('DATA_KEPESANTRENAN');
+  const rooms=rows_('MASTER_KAMAR'),complexes=rows_('MASTER_KOMPLEK'),placements=rows_('RIWAYAT_KAMAR').filter(x=>!x.TANGGAL_SELESAI);
+  const list=master.filter(s=>String(s.STATUS_SANTRI||'AKTIF')!=='ALUMNI').map(s=>{
+    const kep=families.find(x=>String(x.ID_SANTRI)===String(s.ID_SANTRI))||{};
+    const pl=placements.find(x=>String(x.ID_SANTRI)===String(s.ID_SANTRI))||{};
+    const room=rooms.find(x=>String(x.KAMAR_ID)===String(pl.KAMAR_ID))||{};
+    const comp=complexes.find(x=>String(x.KOMPLEK_ID)===String(room.KOMPLEK_ID))||{};
+    const st=String(s.STATUS_SANTRI||'AKTIF');
+    return {ID_REKAM:'',PERIODE:period,ID_SANTRI:s.ID_SANTRI,NOMOR_INDUK:s.NOMOR_INDUK||'',NAMA_LENGKAP:s.NAMA_LENGKAP||'',JENIS_KELAMIN:s.JENIS_KELAMIN||'',PROGRAM_SANTRI:kep.PROGRAM_SANTRI||'',KOMPLEK:comp.NAMA_KOMPLEK||'',NAMA_KAMAR:room.NAMA_KAMAR||'',STATUS_KEAKTIFAN:['AKTIF','CUTI','NONAKTIF','KELUAR'].includes(st)?st:'AKTIF'};
+  }).sort((a,b)=>String(a.NAMA_LENGKAP).localeCompare(String(b.NAMA_LENGKAP),'id'));
+  return {period:period,exists:false,rows:list};
+}
+function saveMonthlyRoster(token,period,records){
+  requireAdmin_(token);period=validPeriod_(period);ensureActivitySheet_();
+  if(!Array.isArray(records)||!records.length)throw new Error('Tidak ada daftar santri yang akan direkam.');
+  const allowed=['AKTIF','BARU','CUTI','NONAKTIF','KELUAR'];
+  const sh=SpreadsheetApp.getActive().getSheetByName('REKAM_KEAKTIFAN');
+  const data=sh.getDataRange().getValues(),headers=data[0],ix={};headers.forEach((h,i)=>ix[h]=i);
+  const rowIndex={};for(let i=1;i<data.length;i++){const key=String(data[i][ix.PERIODE])+'|'+String(data[i][ix.ID_SANTRI]);rowIndex[key]=i+1;}
+  const now=new Date(),email=String(Session.getActiveUser().getEmail()||ADMIN_EMAIL);
+  const updates=[],adds=[];
+  records.forEach(r=>{
+    if(!r.ID_SANTRI) return;
+    const status=String(r.STATUS_KEAKTIFAN||'AKTIF').toUpperCase();if(!allowed.includes(status))throw new Error('Status keaktifan tidak dikenal: '+status);
+    const key=period+'|'+String(r.ID_SANTRI);const obj={ID_REKAM:r.ID_REKAM||Utilities.getUuid(),PERIODE:period,ID_SANTRI:r.ID_SANTRI,NOMOR_INDUK:r.NOMOR_INDUK||'',NAMA_LENGKAP:r.NAMA_LENGKAP||'',JENIS_KELAMIN:r.JENIS_KELAMIN||'',PROGRAM_SANTRI:r.PROGRAM_SANTRI||'',KOMPLEK:r.KOMPLEK||'',NAMA_KAMAR:r.NAMA_KAMAR||'',STATUS_KEAKTIFAN:status,TANGGAL_REKAM:rowIndex[key]?data[rowIndex[key]-1][ix.TANGGAL_REKAM]||now:now,DICATAT_OLEH:email,UPDATED_AT:now};
+    const row=headers.map(h=>obj[h]===undefined?'':obj[h]);
+    if(rowIndex[key])updates.push({row:rowIndex[key],values:row});else adds.push(row);
+  });
+  updates.forEach(x=>sh.getRange(x.row,1,1,headers.length).setValues([x.values]));
+  if(adds.length)sh.getRange(sh.getLastRow()+1,1,adds.length,headers.length).setValues(adds);
+  log_('REKAM_KEAKTIFAN',period+'; '+records.length+' santri diproses');
+  return {period:period,saved:updates.length+adds.length,updated:updates.length,added:adds.length,summary:monitoringSummary_(period.slice(0,4),'month',period)};
+}
+function monitoringSummary_(year,mode,period){
+  ensureActivitySheet_();year=String(year||'2027');mode=mode||'year';
+  const all=rows_('REKAM_KEAKTIFAN').filter(r=>String(r.PERIODE||'').startsWith(year));
+  let chosen=all;
+  if(mode==='month')chosen=all.filter(r=>String(r.PERIODE)===String(period));
+  else if(mode==='semester'){const sem=String(period||year+'-1').slice(-1)==='2'?'2':'1';const months=all.filter(r=>Number(String(r.PERIODE).slice(5,7))>=(sem==='1'?1:7)&&Number(String(r.PERIODE).slice(5,7))<=(sem==='1'?6:12));const latest=[...new Set(months.map(r=>String(r.PERIODE)))].sort().pop();chosen=latest?months.filter(r=>String(r.PERIODE)===latest):[];}
+  else if(mode==='year'){
+    const latest=[...new Set(all.map(r=>String(r.PERIODE)))].sort().pop();chosen=latest?all.filter(r=>String(r.PERIODE)===latest):[];
+  }
+  const count=s=>chosen.filter(r=>String(r.STATUS_KEAKTIFAN)===s).length;
+  const active=count('AKTIF')+count('BARU');
+  const monthly={};all.forEach(r=>{const k=String(r.PERIODE);if(!monthly[k])monthly[k]={period:k,active:0,male:0,female:0,newStudents:0,inactive:0};const st=String(r.STATUS_KEAKTIFAN);if(st==='AKTIF'||st==='BARU'){monthly[k].active++;if(r.JENIS_KELAMIN==='L')monthly[k].male++;if(r.JENIS_KELAMIN==='P')monthly[k].female++;}if(st==='BARU')monthly[k].newStudents++;if(['NONAKTIF','KELUAR','CUTI'].includes(st))monthly[k].inactive++;});
+  const series=Object.keys(monthly).sort().map(k=>monthly[k]);
+  return {year:year,mode:mode,period:period||'',recordCount:chosen.length,active:active,newStudents:count('BARU'),cuti:count('CUTI'),nonactive:count('NONAKTIF'),keluar:count('KELUAR'),male:chosen.filter(r=>(r.STATUS_KEAKTIFAN==='AKTIF'||r.STATUS_KEAKTIFAN==='BARU')&&r.JENIS_KELAMIN==='L').length,female:chosen.filter(r=>(r.STATUS_KEAKTIFAN==='AKTIF'||r.STATUS_KEAKTIFAN==='BARU')&&r.JENIS_KELAMIN==='P').length,series:series,latestPeriod:series.length?series[series.length-1].period:''};
+}
+function getMonitoringSummary(token,year,mode,period){requireAdmin_(token);return monitoringSummary_(year,mode,period);}
+
 function getAdminData(token){
   requireAdmin_(token);
   const students=rows_('MASTER_SANTRI'), families=rows_('DATA_KELUARGA'), rooms=rows_('MASTER_KAMAR'), complexes=rows_('MASTER_KOMPLEK');
