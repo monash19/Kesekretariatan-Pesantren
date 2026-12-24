@@ -168,23 +168,22 @@ function validateViewer_(view,key){
 function getPublicData(view,key){
   validateViewer_(view,key);
   const cache=CacheService.getScriptCache();
-  const cacheKey='PUBLIC_PAYLOAD_'+view;
+  const cacheKey='PUBLIC_CORE_'+view;
   const cached=cache.get(cacheKey);
   if(cached){try{return JSON.parse(cached);}catch(e){}}
 
-  // Read each required sheet once, then use maps instead of repeated find/filter scans.
+  // Core response only: student directory + compact counters. Room maps and monitoring
+  // are separate requests and are fetched only when their sections are opened.
   const all=rows_('MASTER_SANTRI');
   const active=all.filter(r=>String(r.STATUS_SANTRI)==='AKTIF');
   const families=rows_('DATA_KELUARGA');
   const placements=rows_('RIWAYAT_KAMAR').filter(x=>!x.TANGGAL_SELESAI);
   const rooms=rows_('MASTER_KAMAR');
   const complexes=rows_('MASTER_KOMPLEK');
-
   const familyById=new Map(families.map(x=>[String(x.ID_SANTRI),x]));
   const placementById=new Map(placements.map(x=>[String(x.ID_SANTRI),x]));
   const roomById=new Map(rooms.map(x=>[String(x.KAMAR_ID),x]));
   const complexById=new Map(complexes.map(x=>[String(x.KOMPLEK_ID),x]));
-
   const students=active.map(r=>{
     const f=familyById.get(String(r.ID_SANTRI))||{};
     const p=placementById.get(String(r.ID_SANTRI))||{};
@@ -194,36 +193,50 @@ function getPublicData(view,key){
       NO_WA_SANTRI:r.NO_WA_SANTRI,NAMA_WALI:f.NAMA_WALI||f.NAMA_AYAH||f.NAMA_IBU||'',WA_WALI:f.WA_WALI||f.WA_AYAH||f.WA_IBU||'',
       KOMPLEK:complex.NAMA_KOMPLEK||'',NAMA_KAMAR:room.NAMA_KAMAR||'',STATUS_SANTRI:'AKTIF'};
   }).sort((a,b)=>String(a.NAMA_LENGKAP).localeCompare(String(b.NAMA_LENGKAP),'id'));
+  let total=0,activeCount=0,alumni=0,calon=0,cuti=0,nonaktif=0,keluar=0,male=0,female=0;
+  all.forEach(r=>{
+    total++;
+    const st=String(r.STATUS_SANTRI||'');
+    if(st==='AKTIF')activeCount++; else if(st==='ALUMNI')alumni++; else if(st==='CALON_SANTRI')calon++;
+    else if(st==='CUTI')cuti++; else if(st==='NONAKTIF')nonaktif++; else if(st==='KELUAR')keluar++;
+    if(String(r.JENIS_KELAMIN)==='L')male++; else if(String(r.JENIS_KELAMIN)==='P')female++;
+  });
+  const dashboard={total,active:activeCount,alumni,calon,cuti,nonaktif,keluar,male,female,
+    malePct:total?Math.round(male/total*100):0,femalePct:total?Math.round(female/total*100):0,trend:[]};
+  const result={role:view,dashboard,students};
+  try{const payload=JSON.stringify(result);if(payload.length<95000)cache.put(cacheKey,payload,60);}catch(e){}
+  return result;
+}
 
-  // Build room occupants in one pass rather than scanning every student for every room.
+function getPublicRooms(view,key){
+  validateViewer_(view,key);
+  const cache=CacheService.getScriptCache(),ck='PUBLIC_ROOMS_'+view;
+  const hit=cache.get(ck);if(hit){try{return JSON.parse(hit);}catch(e){}}
+  const rooms=rows_('MASTER_KAMAR'),complexes=rows_('MASTER_KOMPLEK');
+  const complexesById=new Map(complexes.map(x=>[String(x.KOMPLEK_ID),x]));
+  const placements=rows_('RIWAYAT_KAMAR').filter(x=>!x.TANGGAL_SELESAI);
+  const students=rows_('MASTER_SANTRI').filter(x=>String(x.STATUS_SANTRI)==='AKTIF');
+  const studentById=new Map(students.map(x=>[String(x.ID_SANTRI),x]));
   const occupantsByRoom=new Map();
-  students.forEach(st=>{
-    const k=String(st.KOMPLEK)+'|'+String(st.NAMA_KAMAR);
-    if(!occupantsByRoom.has(k))occupantsByRoom.set(k,[]);
+  placements.forEach(p=>{
+    const st=studentById.get(String(p.ID_SANTRI));if(!st)return;
+    const k=String(p.KAMAR_ID);if(!occupantsByRoom.has(k))occupantsByRoom.set(k,[]);
     occupantsByRoom.get(k).push(st.NAMA_LENGKAP);
   });
-  const roomMap=rooms.map(room=>{
-    const complex=complexById.get(String(room.KOMPLEK_ID))||{};
-    const k=String(complex.NAMA_KOMPLEK||'')+'|'+String(room.NAMA_KAMAR||'');
-    const occupants=occupantsByRoom.get(k)||[];
-    return {KOMPLEK:complex.NAMA_KOMPLEK||'',NAMA_KAMAR:room.NAMA_KAMAR,KAPASITAS:Number(room.KAPASITAS)||3,
+  const result=rooms.map(r=>{
+    const complex=complexesById.get(String(r.KOMPLEK_ID))||{};
+    const occupants=occupantsByRoom.get(String(r.KAMAR_ID))||[];
+    return {KOMPLEK:complex.NAMA_KOMPLEK||'',NAMA_KAMAR:r.NAMA_KAMAR,KAPASITAS:Number(r.KAPASITAS)||3,
       PENGHUNI:occupants,JUMLAH:occupants.length};
   });
-
-  const total=all.length, count=status=>all.filter(r=>String(r.STATUS_SANTRI)===status).length;
-  const male=all.filter(r=>String(r.JENIS_KELAMIN)==='L').length;
-  const female=all.filter(r=>String(r.JENIS_KELAMIN)==='P').length;
-  const months={};
-  all.forEach(r=>{if(r.TANGGAL_DAFTAR){const d=new Date(r.TANGGAL_DAFTAR);if(!isNaN(d)){const k=Utilities.formatDate(d,APP.timezone,'yyyy-MM');months[k]=(months[k]||0)+1;}}});
-  const dashboard={total,active:count('AKTIF'),alumni:count('ALUMNI'),calon:count('CALON_SANTRI'),cuti:count('CUTI'),nonaktif:count('NONAKTIF'),keluar:count('KELUAR'),male,female,
-    malePct:total?Math.round(male/total*100):0,femalePct:total?Math.round(female/total*100):0,
-    trend:Object.keys(months).sort().slice(-12).map(k=>({period:k,count:months[k]}))};
-
-  const result={role:view,dashboard:dashboard,monitoring:view==='pengasuh'?monitoringSummary_('2027','year'):null,
-    students:students,male:students.filter(s=>s.JENIS_KELAMIN==='L'),female:students.filter(s=>s.JENIS_KELAMIN==='P'),rooms:roomMap};
-  // Cache for a short period to speed repeated visits; failures/large payloads do not block response.
-  try{const payload=JSON.stringify(result);if(payload.length<95000)cache.put(cacheKey,payload,30);}catch(e){}
+  try{cache.put(ck,JSON.stringify(result),60);}catch(e){}
   return result;
+}
+
+function getPublicMonitoring(view,key,year,mode,period){
+  validateViewer_(view,key);
+  if(view!=='pengasuh')throw new Error('Fitur monitoring hanya tersedia untuk pengasuh.');
+  return monitoringSummary_(year||'2027',mode||'year',period||'');
 }
 function ensureActivitySheet_(){
   const ss=SpreadsheetApp.getActive();

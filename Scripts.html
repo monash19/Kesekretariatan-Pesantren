@@ -55,8 +55,8 @@ function init(){
 }
 function showAdmin(d){populateMonitorMonths();$('monitorYear').value='2027';refreshMonitoring();const ys=$('alumniYear');if(ys&&ys.options.length===1){const yr=new Date().getFullYear();for(let y=yr;y>=yr-30;y--){const o=document.createElement('option');o.value=String(y);o.textContent=String(y);ys.appendChild(o);}}$('dashboardView').classList.remove('hidden');$('studentsView').classList.add('hidden');renderDashboard(d.dashboard);STUDENTS=d.students;ROOM_OPTIONS=d.rooms||[];renderStudents(STUDENTS);$('publicDirectoryTools').classList.add('hidden');renderAdminRooms(d);switchView('dashboard');}
 function showPublic(d){
- $('dashboardView').classList.remove('hidden');renderDashboard(d.dashboard);PUBLIC_ROOMS=d.rooms||[];renderRooms(PUBLIC_ROOMS);
- if(VIEW==='pengasuh'&&d.monitoring)renderPublicMonitoring(d.monitoring);
+ $('dashboardView').classList.remove('hidden');renderDashboard(d.dashboard);PUBLIC_ROOMS=[];
+ if(VIEW==='pengasuh')loadPublicMonitoring();
  STUDENTS=d.students||[];
  $('studentNav').classList.remove('hidden');$('tools').classList.add('hidden');$('addBtn').classList.add('hidden');
  $('actionHead').classList.add('hidden');$('publicDirectoryTools').classList.remove('hidden');
@@ -118,6 +118,7 @@ function exportDirectoryExcel(){
  notice('Daftar lengkap putra dan putri berhasil diunduh.','success');
 }
 function downloadRoomPlan(){
+ if(!PUBLIC_ROOMS_LOADED){loadPublicRooms();notice('Denah kamar sedang dimuat. Klik unduh kembali setelah tampil.','info');return;}
  const rooms=PUBLIC_ROOMS||[];
  if(!rooms.length){notice('Data denah kamar belum tersedia.','error');return;}
  const groups={};rooms.forEach(r=>(groups[r.KOMPLEK||'Kompleks belum ditentukan']??=[]).push(r));
@@ -143,6 +144,21 @@ function downloadRoomPlan(){
  notice('Denah kamar sesuai pengelompokan kompleks berhasil diunduh.','success');
 }
 
+let PUBLIC_ROOMS_LOADED=false, PUBLIC_MONITORING_LOADED=false;
+function loadPublicRooms(){
+ if(PUBLIC_ROOMS_LOADED)return;PUBLIC_ROOMS_LOADED=true;
+ $('publicRooms').innerHTML='<div class="empty">Memuat denah kamar...</div>';
+ google.script.run.withSuccessHandler(r=>{PUBLIC_ROOMS=r||[];renderRooms(PUBLIC_ROOMS);})
+ .withFailureHandler(e=>{$('publicRooms').innerHTML='<div class="empty">Denah kamar belum dapat dimuat.</div>';fail(e);})
+ .getPublicRooms(VIEW,VIEW_KEY);
+}
+function loadPublicMonitoring(){
+ if(PUBLIC_MONITORING_LOADED)return;PUBLIC_MONITORING_LOADED=true;
+ const root=$('publicMonitoringSummary');if(root)root.innerHTML='<div class="empty">Memuat ringkasan monitoring...</div>';
+ google.script.run.withSuccessHandler(renderPublicMonitoring)
+ .withFailureHandler(e=>{PUBLIC_MONITORING_LOADED=false;if(root)root.innerHTML='<div class="empty">Monitoring belum dapat dimuat. Coba buka kembali.</div>';})
+ .getPublicMonitoring(VIEW,VIEW_KEY,'2027','year','');
+}
 function switchView(v){
  $('dashboardView').classList.toggle('hidden',v!=='dashboard');
  $('studentsView').classList.toggle('hidden',v!=='students');
