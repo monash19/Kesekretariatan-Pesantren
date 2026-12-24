@@ -169,7 +169,7 @@ function getPublicData(view,key){
     const pl=placements.find(x=>String(x.ID_SANTRI)===String(r.ID_SANTRI))||{};
     const room=rooms.find(x=>String(x.KAMAR_ID)===String(pl.KAMAR_ID))||{};
     const complex=complexes.find(x=>String(x.KOMPLEK_ID)===String(room.KOMPLEK_ID))||{};
-    return {NAMA_LENGKAP:r.NAMA_LENGKAP,JENIS_KELAMIN:r.JENIS_KELAMIN,
+    return {NAMA_LENGKAP:r.NAMA_LENGKAP,NOMOR_INDUK:r.NOMOR_INDUK||'',JENIS_KELAMIN:r.JENIS_KELAMIN,
       NO_WA_SANTRI:r.NO_WA_SANTRI,NAMA_WALI:f.NAMA_WALI||f.NAMA_AYAH||f.NAMA_IBU||'',WA_WALI:f.WA_WALI||f.WA_AYAH||f.WA_IBU||'',
       KOMPLEK:complex.NAMA_KOMPLEK||'',NAMA_KAMAR:room.NAMA_KAMAR||'',STATUS_SANTRI:'AKTIF'};
   }).sort((a,b)=>String(a.NAMA_LENGKAP).localeCompare(String(b.NAMA_LENGKAP),'id'));
@@ -288,11 +288,29 @@ function dashboard_(){
   const count=s=>a.filter(r=>String(r.STATUS_SANTRI)===s).length;
   const male=a.filter(r=>String(r.JENIS_KELAMIN)==='L').length;
   const female=a.filter(r=>String(r.JENIS_KELAMIN)==='P').length;
+  // Dashboard menampilkan snapshot jumlah santri aktif per bulan,
+  // bukan jumlah formulir/pendaftaran baru. Tidak membuat sheet otomatis.
   const months={};
-  a.forEach(r=>{if(r.TANGGAL_DAFTAR){const d=new Date(r.TANGGAL_DAFTAR);if(!isNaN(d)){const k=Utilities.formatDate(d,APP.timezone,'yyyy-MM');months[k]=(months[k]||0)+1;}}});
+  const activitySheet=SpreadsheetApp.getActive().getSheetByName('REKAM_KEAKTIFAN');
+  if(activitySheet && activitySheet.getLastRow()>1){
+    const values=activitySheet.getDataRange().getValues();
+    const headers=values[0].map(String),ix={};headers.forEach((h,i)=>ix[h]=i);
+    if(ix.PERIODE!==undefined && ix.STATUS_KEAKTIFAN!==undefined){
+      values.slice(1).forEach(row=>{
+        const period=String(row[ix.PERIODE]||'');
+        if(!/^\d{4}-(0[1-9]|1[0-2])$/.test(period))return;
+        if(!months[period])months[period]={period:period,count:0,male:0,female:0};
+        const st=String(row[ix.STATUS_KEAKTIFAN]||'');
+        if(st==='AKTIF'||st==='BARU'){
+          months[period].count++;
+          if(ix.JENIS_KELAMIN!==undefined){if(row[ix.JENIS_KELAMIN]==='L')months[period].male++;if(row[ix.JENIS_KELAMIN]==='P')months[period].female++;}
+        }
+      });
+    }
+  }
+  const trend=Object.keys(months).sort().slice(-12).map(k=>months[k]);
   return {total,active:count('AKTIF'),alumni:count('ALUMNI'),calon:count('CALON_SANTRI'),cuti:count('CUTI'),nonaktif:count('NONAKTIF'),keluar:count('KELUAR'),male,female,
-    malePct:total?Math.round(male/total*100):0,femalePct:total?Math.round(female/total*100):0,
-    trend:Object.keys(months).sort().slice(-12).map(k=>({period:k,count:months[k]}))};
+    malePct:total?Math.round(male/total*100):0,femalePct:total?Math.round(female/total*100):0,trend:trend};
 }
 function searchStudents(token,q){
   requireAdmin_(token); const term=String(q||'').toLowerCase();

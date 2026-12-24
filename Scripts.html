@@ -50,9 +50,9 @@ function renderPublicStudents(list){
  const a=(list||[]).filter(s=>s.JENIS_KELAMIN==='L'||s.JENIS_KELAMIN==='P');
  const male=a.filter(s=>s.JENIS_KELAMIN==='L').sort((x,y)=>String(x.NAMA_LENGKAP).localeCompare(String(y.NAMA_LENGKAP),'id'));
  const female=a.filter(s=>s.JENIS_KELAMIN==='P').sort((x,y)=>String(x.NAMA_LENGKAP).localeCompare(String(y.NAMA_LENGKAP),'id'));
- $('studentTableHead').innerHTML='<tr><th>No.</th><th>Nama Santri</th><th>Jenis Kelamin</th><th>HP Santri</th><th>Nama Wali</th><th>HP Wali</th><th>Kompleks / Kamar</th></tr>';
- const section=(title,arr)=>`<tr class="section-row"><td colspan="7">${title} (${arr.length})</td></tr>`+(arr.length?arr.map((r,i)=>`<tr><td>${i+1}</td><td><b>${esc(r.NAMA_LENGKAP)}</b></td><td>${r.JENIS_KELAMIN==='L'?'Putra':'Putri'}</td><td>${esc(r.NO_WA_SANTRI||'—')}</td><td>${esc(r.NAMA_WALI||'—')}</td><td>${esc(r.WA_WALI||'—')}</td><td>${esc([r.KOMPLEK,r.NAMA_KAMAR].filter(Boolean).join(' / ')||'—')}</td></tr>`).join(''):'<tr><td colspan="7" class="empty">Belum ada santri.</td></tr>');
- $('studentRows').innerHTML=section('SANTRI PUTRA',male)+section('SANTRI PUTRI',female);
+ $('studentTableHead').innerHTML='<tr><th>No.</th><th>Nama Santri</th><th>NIS</th><th>Jenis Kelamin</th><th>HP Santri</th><th>Nama Wali</th><th>HP Wali</th><th>Kompleks / Kamar</th></tr>';
+ const section=(title,arr)=>`<tr class="section-row"><td colspan="8">${title} (${arr.length})</td></tr>`+(arr.length?arr.map((r,i)=>`<tr><td>${i+1}</td><td><b>${esc(r.NAMA_LENGKAP)}</b></td><td>${esc(r.NOMOR_INDUK||'—')}</td><td>${r.JENIS_KELAMIN==='L'?'Putra':'Putri'}</td><td>${esc(r.NO_WA_SANTRI||'—')}</td><td>${esc(r.NAMA_WALI||'—')}</td><td>${esc(r.WA_WALI||'—')}</td><td>${esc([r.KOMPLEK,r.NAMA_KAMAR].filter(Boolean).join(' / ')||'—')}</td></tr>`).join(''):'<tr><td colspan="8" class="empty">Belum ada santri.</td></tr>');
+ $('studentRows').innerHTML=section('SANTRI PUTRA',male)+section('SANTRI PUTRI',female)+`<tr class="section-row"><td colspan="8">JUMLAH SELURUH SANTRI AKTIF: ${a.length} (Putra ${male.length}; Putri ${female.length})</td></tr>`;
 }
 
 function updateDirectoryCounts(){
@@ -67,13 +67,17 @@ function filterDirectory(){
  renderPublicStudents(filtered);
 }
 function exportDirectoryExcel(gender){
- const rows=(STUDENTS||[]).filter(s=>String(s.STATUS_SANTRI||'AKTIF')==='AKTIF'&&(!gender||s.JENIS_KELAMIN===gender))
- .sort((a,b)=>String(a.NAMA_LENGKAP||'').localeCompare(String(b.NAMA_LENGKAP||''),'id'));
+ const all=(STUDENTS||[]).filter(s=>String(s.STATUS_SANTRI||'AKTIF')==='AKTIF');
+ const male=all.filter(s=>s.JENIS_KELAMIN==='L').sort((a,b)=>String(a.NAMA_LENGKAP||'').localeCompare(String(b.NAMA_LENGKAP||''),'id'));
+ const female=all.filter(s=>s.JENIS_KELAMIN==='P').sort((a,b)=>String(a.NAMA_LENGKAP||'').localeCompare(String(b.NAMA_LENGKAP||''),'id'));
+ const rows=gender==='L'?male:gender==='P'?female:all.slice().sort((a,b)=>String(a.NAMA_LENGKAP||'').localeCompare(String(b.NAMA_LENGKAP||''),'id'));
  const title=gender==='L'?'DAFTAR SANTRI PUTRA':gender==='P'?'DAFTAR SANTRI PUTRI':'DAFTAR SELURUH SANTRI AKTIF';
  if(!rows.length){notice('Tidak ada data santri untuk diunduh.','error');return;}
  const escCell=v=>String(v??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
- const table=`<table border="1"><thead><tr><th>No.</th><th>Nama Santri</th><th>Jenis Kelamin</th><th>HP Santri</th><th>Nama Wali</th><th>HP Wali</th><th>Kompleks</th><th>Kamar</th></tr></thead><tbody>${rows.map((r,i)=>`<tr><td>${i+1}</td><td>${escCell(r.NAMA_LENGKAP)}</td><td>${r.JENIS_KELAMIN==='L'?'Putra':'Putri'}</td><td>${escCell(r.NO_WA_SANTRI)}</td><td>${escCell(r.NAMA_WALI)}</td><td>${escCell(r.WA_WALI)}</td><td>${escCell(r.KOMPLEK)}</td><td>${escCell(r.NAMA_KAMAR)}</td></tr>`).join('')}</tbody></table>`;
- const html=`<html><head><meta charset="utf-8"></head><body><h2>${title}</h2><p>Jumlah santri: ${rows.length}</p>${table}</body></html>`;
+ const summary=`<table class="summary"><tbody><tr><th>Total santri aktif</th><td>${all.length}</td><th>Putra</th><td>${male.length}</td><th>Putri</th><td>${female.length}</td></tr></tbody></table>`;
+ const makeTable=(arr,label)=>`<h3>${label} (${arr.length} santri)</h3><table border="1"><thead><tr><th>No.</th><th>Nama Santri</th><th>NIS</th><th>Jenis Kelamin</th><th>HP Santri</th><th>Nama Wali</th><th>HP Wali</th><th>Kompleks</th><th>Kamar</th></tr></thead><tbody>${arr.map((r,i)=>`<tr><td>${i+1}</td><td>${escCell(r.NAMA_LENGKAP)}</td><td>${escCell(r.NOMOR_INDUK)}</td><td>${r.JENIS_KELAMIN==='L'?'Putra':'Putri'}</td><td>${escCell(r.NO_WA_SANTRI)}</td><td>${escCell(r.NAMA_WALI)}</td><td>${escCell(r.WA_WALI)}</td><td>${escCell(r.KOMPLEK)}</td><td>${escCell(r.NAMA_KAMAR)}</td></tr>`).join('')}</tbody></table>`;
+ const content=gender==='L'?makeTable(male,'SANTRI PUTRA'):gender==='P'?makeTable(female,'SANTRI PUTRI'):makeTable(male,'SANTRI PUTRA')+makeTable(female,'SANTRI PUTRI');
+ const html=`<html><head><meta charset="utf-8"><style>@page{size:A4 landscape;margin:15mm}body{font-family:"Times New Roman",serif;font-size:12pt}h2{text-align:center;font-size:16pt}.summary{margin:12px 0 18px;border-collapse:collapse}.summary th,.summary td{border:1px solid #333;padding:6px 9px}.summary th{background:#eee}h3{font-size:13pt;margin:16px 0 7px}table{border-collapse:collapse;width:100%;font-family:"Times New Roman",serif;font-size:12pt}th,td{padding:5px;border:1px solid #333}</style></head><body><h2>${title}</h2>${summary}${content}</body></html>`;
  const blob=new Blob(['\ufeff'+html],{type:'application/vnd.ms-excel;charset=utf-8'});
  const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=`${title.replace(/ /g,'_')}.xls`;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1500);
 }
@@ -87,7 +91,7 @@ function switchView(v){
  document.querySelectorAll('.nav[data-view]').forEach(b=>b.classList.toggle('active',b.dataset.view===v));
  $('pageTitle').textContent=v==='dashboard'?(VIEW==='pengasuh'?'Laporan Pengasuh':'Dashboard'):v==='rooms'?'Pengaturan Hunian':v==='alumni'?'Laporan Alumni':v==='monitoring'?'Monitoring Keaktifan':'Direktori Santri';
 }
-function renderDashboard(d){$('total').textContent=d.total;$('active').textContent=d.active;$('alumni').textContent=d.alumni;$('candidate').textContent=d.calon;$('activePct').textContent=(d.total?Math.round(d.active/d.total*100):0)+'% dari seluruh data';$('male').textContent=d.male;$('female').textContent=d.female;$('genderTotal').textContent=d.total;$('donut').style.background=`conic-gradient(#397b60 0 ${d.malePct}%,#d7b65f ${d.malePct}% 100%)`;const max=Math.max(...d.trend.map(x=>x.count),1);$('trend').innerHTML=d.trend.length?d.trend.map(x=>`<div class="bar-item"><b>${x.count}</b><div class="bar" style="height:${Math.max(4,x.count/max*120)}px"></div><small>${x.period.slice(5)}/${x.period.slice(2,4)}</small></div>`).join(''):'<div class="empty">Belum ada data pendaftaran.</div>';const a=[['Aktif',d.active],['Alumni',d.alumni],['Calon',d.calon],['Cuti',d.cuti],['Nonaktif',d.nonaktif],['Keluar',d.keluar]];$('statusList').innerHTML=a.map(x=>`<div class="status-item"><b>${x[1]}</b><span>${x[0]}</span></div>`).join('');}
+function renderDashboard(d){$('total').textContent=d.total;$('active').textContent=d.active;$('alumni').textContent=d.alumni;$('candidate').textContent=d.calon;$('activePct').textContent=(d.total?Math.round(d.active/d.total*100):0)+'% dari seluruh data';$('male').textContent=d.male;$('female').textContent=d.female;$('genderTotal').textContent=d.total;$('donut').style.background=`conic-gradient(#397b60 0 ${d.malePct}%,#d7b65f ${d.malePct}% 100%)`;const max=Math.max(...d.trend.map(x=>x.count),1);$('trend').innerHTML=d.trend.length?d.trend.map(x=>`<div class="bar-item"><b>${x.count}</b><div class="bar" style="height:${Math.max(4,x.count/max*120)}px"></div><small>${x.period.slice(5)}/${x.period.slice(2,4)}</small></div>`).join(''):'<div class="empty">Belum ada rekaman jumlah santri bulanan. Rekam keaktifan terlebih dahulu pada menu Monitoring.</div>';const a=[['Aktif',d.active],['Alumni',d.alumni],['Calon',d.calon],['Cuti',d.cuti],['Nonaktif',d.nonaktif],['Keluar',d.keluar]];$('statusList').innerHTML=a.map(x=>`<div class="status-item"><b>${x[1]}</b><span>${x[0]}</span></div>`).join('');}
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 function renderStudents(a){
  const male=a.filter(s=>s.JENIS_KELAMIN==='L').sort((x,y)=>String(x.NAMA_LENGKAP).localeCompare(String(y.NAMA_LENGKAP),'id'));
