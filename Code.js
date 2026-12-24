@@ -262,6 +262,170 @@ function getAdminData(token){
   });
   return {dashboard:dashboard_(),students:enriched,complexes:complexes,rooms:rooms,placements:placements};
 }
+
+/* ==========================================================
+ * EKSPOR DATABASE KHUSUS ADMINISTRATOR PPMAH AL-HADI
+ * Membuat XLSX privat; tidak mengubah database sumber.
+ * ========================================================== */
+function exportFullDatabaseXlsx(token) {
+  requireAdmin_(token);
+  const source = SpreadsheetApp.getActive();
+  const tz = APP.timezone || 'Asia/Jakarta';
+  const stamp = Utilities.formatDate(new Date(), tz, 'yyyyMMdd_HHmmss');
+  const temp = SpreadsheetApp.create('TEMP_EKSPOR_DATABASE_ALHADI_' + stamp);
+  const tempId = temp.getId();
+  try {
+    const summary = temp.getSheets()[0];
+    summary.setName('Ringkasan');
+    const counts = {};
+    Object.keys(APP.sheets).forEach(name => {
+      const target = temp.insertSheet(exportSheetName_(name));
+      const sourceSheet = source.getSheetByName(name);
+      const headers = APP.sheets[name];
+      if (!sourceSheet || sourceSheet.getLastRow() === 0) {
+        target.getRange(1,1,1,headers.length).setValues([headers]);
+        counts[name] = 0;
+        styleExportSheet_(target, headers.length, 1);
+        return;
+      }
+      const values = sourceSheet.getDataRange().getDisplayValues();
+      const width = Math.max(headers.length, values[0] ? values[0].length : 0);
+      const normalized = values.map(row => {
+        const r = row.slice();
+        while (r.length < width) r.push('');
+        return r;
+      });
+      if (normalized.length) {
+        target.getRange(1,1,normalized.length,width).setNumberFormat('@');
+        target.getRange(1,1,normalized.length,width).setValues(normalized);
+      }
+      counts[name] = Math.max(0, normalized.length - 1);
+      styleExportSheet_(target, width, normalized.length);
+    });
+
+    const students = rows_('MASTER_SANTRI');
+    const active = students.filter(r => String(r.STATUS_SANTRI || '').toUpperCase() === 'AKTIF');
+    const male = active.filter(r => String(r.JENIS_KELAMIN).toUpperCase() === 'L').length;
+    const female = active.filter(r => String(r.JENIS_KELAMIN).toUpperCase() === 'P').length;
+    const alumni = students.filter(r => String(r.STATUS_SANTRI).toUpperCase() === 'ALUMNI').length;
+    const monitoringCount = counts.REKAM_KEAKTIFAN || 0;
+    const config = rows_('KONFIGURASI');
+    const cfg = {};
+    config.forEach(r => cfg[String(r.KEY || '')] = r.VALUE || '');
+    const summaryRows = [
+      ['RINGKASAN DATABASE SANTRI',''],
+      ['Nama Pesantren', cfg.NAMA_PESANTREN || APP.name],
+      ['Waktu Ekspor', Utilities.formatDate(new Date(), tz, 'dd MMMM yyyy HH:mm:ss')],
+      ['Jumlah seluruh data santri', students.length],
+      ['Santri aktif', active.length],
+      ['Santri putra aktif', male],
+      ['Santri putri aktif', female],
+      ['Alumni', alumni],
+      ['Seluruh rekaman monitoring', monitoringCount],
+      ['', ''],
+      ['JUMLAH BARIS PER TABEL',''],
+    ];
+    Object.keys(APP.sheets).forEach(n => summaryRows.push([n, counts[n] || 0]));
+    summary.getRange(1,1,summaryRows.length,2).setValues(summaryRows);
+    summary.getRange(1,1,1,2).merge().setFontFamily('Times New Roman').setFontSize(16)
+      .setFontWeight('bold').setBackground('#173f35').setFontColor('#ffffff');
+    summary.getRange(2,1,summaryRows.length-1,2).setFontFamily('Times New Roman').setFontSize(12);
+    summary.getRange(2,1,summaryRows.length-1,1).setFontWeight('bold');
+    summary.setColumnWidth(1,300); summary.setColumnWidth(2,190); summary.setFrozenRows(1);
+    SpreadsheetApp.flush();
+
+    const mime = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+    const response = UrlFetchApp.fetch(
+      'https://www.googleapis.com/drive/v3/files/' + tempId + '/export?mimeType=' + encodeURIComponent(mime),
+      {headers:{Authorization:'Bearer ' + ScriptApp.getOAuthToken()}, muteHttpExceptions:true}
+    );
+    if (response.getResponseCode() !== 200) {
+      throw new Error('Ekspor XLSX gagal (HTTP ' + response.getResponseCode() + '). Periksa otorisasi Google Drive dan UrlFetch.');
+    }
+    const file = DriveApp.createFile(response.getBlob().setName('Database_Lengkap_PPMAH_AlHadi_' + stamp + '.xlsx'));
+    file.setDescription('Ekspor privat seluruh database SIM Santri PPMAH Al-Hadi. Termasuk seluruh kolom dan riwayat monitoring.');
+    log_('EXPORT_DATABASE', 'Ekspor database lengkap: ' + file.getName());
+    return {ok:true, name:file.getName(), url:file.getDownloadUrl(), total:students.length};
+  } finally {
+    try { DriveApp.getFileById(tempId).setTrashed(true); } catch(e) {}
+  }
+}
+
+function exportActiveDirectoryXlsx(token) {
+  requireAdmin_(token);
+  const ss = SpreadsheetApp.getActive();
+  const tz = APP.timezone || 'Asia/Jakarta';
+  const stamp = Utilities.formatDate(new Date(), tz, 'yyyyMMdd_HHmmss');
+  const data = getAdminData(token);
+  const active = (data.students || []).filter(s => String(s.STATUS_SANTRI || 'AKTIF').toUpperCase() === 'AKTIF')
+    .sort((a,b) => String(a.NAMA_LENGKAP || '').localeCompare(String(b.NAMA_LENGKAP || ''), 'id'));
+  const male = active.filter(s => String(s.JENIS_KELAMIN).toUpperCase() === 'L');
+  const female = active.filter(s => String(s.JENIS_KELAMIN).toUpperCase() === 'P');
+  const temp = SpreadsheetApp.create('TEMP_DIREKTORI_ALHADI_' + stamp);
+  const tempId = temp.getId();
+  try {
+    const summary = temp.getSheets()[0];
+    summary.setName('Ringkasan');
+    const cfg = {};
+    rows_('KONFIGURASI').forEach(r => cfg[String(r.KEY || '')] = r.VALUE || '');
+    const summaryRows = [
+      ['DIREKTORI SANTRI AKTIF',''],
+      ['Nama Pesantren', cfg.NAMA_PESANTREN || APP.name],
+      ['Waktu Ekspor', Utilities.formatDate(new Date(), tz, 'dd MMMM yyyy HH:mm:ss')],
+      ['Total santri aktif', active.length],
+      ['Santri putra', male.length],
+      ['Santri putri', female.length]
+    ];
+    summary.getRange(1,1,summaryRows.length,2).setValues(summaryRows);
+    summary.getRange(1,1,1,2).merge().setFontFamily('Times New Roman').setFontSize(16)
+      .setFontWeight('bold').setBackground('#173f35').setFontColor('#ffffff');
+    summary.getRange(2,1,summaryRows.length-1,2).setFontFamily('Times New Roman').setFontSize(12);
+    summary.getRange(2,1,summaryRows.length-1,1).setFontWeight('bold');
+    summary.setColumnWidth(1,270); summary.setColumnWidth(2,190); summary.setFrozenRows(1);
+
+    const headers = ['NO','NOMOR_INDUK','NAMA_LENGKAP','JENIS_KELAMIN','NO_WA_SANTRI','NAMA_WALI','WA_WALI','KOMPLEK','NAMA_KAMAR'];
+    [[ 'Santri Putra', male ], ['Santri Putri', female ]].forEach(([name, list]) => {
+      const sh = temp.insertSheet(name);
+      const matrix = [headers].concat(list.map((s,i) => [
+        i+1, s.NOMOR_INDUK || '', s.NAMA_LENGKAP || '',
+        String(s.JENIS_KELAMIN).toUpperCase()==='L' ? 'Putra' : 'Putri',
+        s.NO_WA_SANTRI || '', s.NAMA_WALI || '', s.WA_WALI || '',
+        s.KOMPLEK || '', s.NAMA_KAMAR || ''
+      ]));
+      sh.getRange(1,1,matrix.length,headers.length).setNumberFormat('@').setValues(matrix);
+      styleExportSheet_(sh, headers.length, matrix.length);
+    });
+    SpreadsheetApp.flush();
+    const mime = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+    const response = UrlFetchApp.fetch(
+      'https://www.googleapis.com/drive/v3/files/' + tempId + '/export?mimeType=' + encodeURIComponent(mime),
+      {headers:{Authorization:'Bearer ' + ScriptApp.getOAuthToken()}, muteHttpExceptions:true}
+    );
+    if (response.getResponseCode() !== 200) throw new Error('Ekspor direktori XLSX gagal (HTTP ' + response.getResponseCode() + ').');
+    const file = DriveApp.createFile(response.getBlob().setName('Direktori_Santri_Aktif_PPMAH_AlHadi_' + stamp + '.xlsx'));
+    file.setDescription('Ekspor privat direktori santri aktif PPMAH Al-Hadi.');
+    log_('EXPORT_DIRECTORY', 'Ekspor direktori santri aktif: ' + file.getName());
+    return {ok:true, name:file.getName(), url:file.getDownloadUrl(), total:active.length, male:male.length, female:female.length};
+  } finally {
+    try { DriveApp.getFileById(tempId).setTrashed(true); } catch(e) {}
+  }
+}
+
+function exportSheetName_(name) {
+  return String(name).split('').map(ch => '[]*?:/\\\\'.indexOf(ch) >= 0 ? '_' : ch).join('').slice(0,31) || 'Data';
+}
+function styleExportSheet_(sheet, cols, rowCount) {
+  sheet.setFrozenRows(1);
+  sheet.getRange(1,1,1,cols).setFontFamily('Times New Roman').setFontSize(12)
+    .setFontWeight('bold').setBackground('#173f35').setFontColor('#ffffff');
+  if (rowCount > 1) {
+    sheet.getRange(2,1,rowCount-1,cols).setFontFamily('Times New Roman').setFontSize(12);
+    sheet.getRange(1,1,rowCount,cols).createFilter();
+  }
+  sheet.autoResizeColumns(1, Math.min(cols,20));
+}
+
+
 function getStudentForEdit(token,id){
   requireAdmin_(token);
   const s=rows_('MASTER_SANTRI').find(x=>String(x.ID_SANTRI)===String(id));

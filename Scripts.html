@@ -7,7 +7,7 @@ function call(fn,args,ok){const r=google.script.run.withSuccessHandler(ok).withF
 function init(){
  $('year').textContent=new Date().getFullYear();
  if(VIEW==='admin'){$('publicMonitoringPanel').classList.add('hidden');$('monitoringNav').classList.remove('hidden');$('userName').textContent='Sekretariat';$('userRole').textContent='Akun Google terverifikasi';loadSavedViewerBase();call('getAdminData',[''],d=>{showAdmin(d);});}
- else {$('monitoringNav').classList.add('hidden');$('publicMonitoringPanel').classList.toggle('hidden',VIEW!=='pengasuh');$('viewerSharePanel').classList.add('hidden'); $('roomNav').classList.add('hidden'); $('alumniNav').classList.add('hidden'); $('studentNav').classList.remove('hidden');$('userName').textContent=VIEW==='divisi'?'Akses Divisi':'Akses Pengasuh';$('userRole').textContent='Tampilan baca saja';call('getPublicData',[VIEW,VIEW_KEY],data=>{showPublic(data);}); }
+ else {$('adminExportPanel').classList.add('hidden');$('monitoringNav').classList.add('hidden');$('publicMonitoringPanel').classList.toggle('hidden',VIEW!=='pengasuh');$('viewerSharePanel').classList.add('hidden'); $('roomNav').classList.add('hidden'); $('alumniNav').classList.add('hidden'); $('studentNav').classList.remove('hidden');$('userName').textContent=VIEW==='divisi'?'Akses Divisi':'Akses Pengasuh';$('userRole').textContent='Tampilan baca saja';call('getPublicData',[VIEW,VIEW_KEY],data=>{showPublic(data);}); }
  document.querySelectorAll('.nav[data-view]').forEach(b=>b.addEventListener('click',()=>switchView(b.dataset.view)));
 
  $('addBtn').addEventListener('click',()=>open('studentModal'));
@@ -27,9 +27,47 @@ function init(){
  $('exportAllExcel').addEventListener('click',exportDirectoryExcel);
  $('downloadRoomMap').addEventListener('click',downloadRoomMap);
  $('downloadRoomMapAdmin').addEventListener('click',downloadRoomMap);
+ $('exportFullDatabase').addEventListener('click',exportFullDatabaseXlsx);
+ $('exportActiveDirectory').addEventListener('click',exportActiveDirectoryXlsx);
+
  $('directorySearch').addEventListener('input',filterDirectory);
  $('search').addEventListener('input',()=>call('searchStudents',[ADMIN_TOKEN,$('search').value],renderStudents));
 }
+
+function setExportButtonBusy(button, busy, label){
+ button.disabled=busy;
+ button.textContent=busy?'Menyiapkan file...':label;
+}
+function openExportDownload(result){
+ if(!result || !result.url) throw new Error('Tautan unduhan tidak tersedia.');
+ const a=document.createElement('a');
+ a.href=result.url; a.target='_blank'; a.rel='noopener'; a.style.display='none';
+ document.body.appendChild(a); a.click(); a.remove();
+}
+function exportFullDatabaseXlsx(){
+ const button=$('exportFullDatabase'), status=$('exportStatus');
+ const warning='PERINGATAN: File ini memuat seluruh kolom database santri, termasuk NIK, nomor KK, alamat, riwayat penyakit, data keluarga, dokumen, riwayat perubahan, alumni, log, dan seluruh monitoring. File hanya untuk administrator. Pastikan penyimpanan aman. Lanjutkan?';
+ if(!confirm(warning)) return;
+ setExportButtonBusy(button,true,'Unduh Database Lengkap');
+ status.className='notice'; status.textContent='Sedang menyiapkan seluruh database menjadi file Excel. Mohon tunggu.';
+ call('exportFullDatabaseXlsx',[''],result=>{
+   setExportButtonBusy(button,false,'Unduh Database Lengkap');
+   try{openExportDownload(result);status.className='notice success';status.textContent='File '+result.name+' berhasil disiapkan. Total data santri: '+result.total+'.';}
+   catch(e){status.className='notice error';status.textContent=e.message;}
+ });
+}
+function exportActiveDirectoryXlsx(){
+ const button=$('exportActiveDirectory'), status=$('exportStatus');
+ if(!confirm('Unduh direktori seluruh santri aktif putra dan putri dalam satu file Excel?')) return;
+ setExportButtonBusy(button,true,'Unduh Direktori Santri Aktif');
+ status.className='notice'; status.textContent='Sedang menyiapkan direktori santri aktif.';
+ call('exportActiveDirectoryXlsx',[''],result=>{
+   setExportButtonBusy(button,false,'Unduh Direktori Santri Aktif');
+   try{openExportDownload(result);status.className='notice success';status.textContent='File '+result.name+' disiapkan. Total '+result.total+' santri; putra '+result.male+', putri '+result.female+'.';}
+   catch(e){status.className='notice error';status.textContent=e.message;}
+ });
+}
+
 function showAdmin(d){populateMonitorMonths();$('monitorYear').value='2027';refreshMonitoring();const ys=$('alumniYear');if(ys&&ys.options.length===1){const yr=new Date().getFullYear();for(let y=yr;y>=yr-30;y--){const o=document.createElement('option');o.value=String(y);o.textContent=String(y);ys.appendChild(o);}}$('dashboardView').classList.remove('hidden');$('studentsView').classList.add('hidden');renderDashboard(d.dashboard);STUDENTS=d.students;ROOM_OPTIONS=d.rooms||[];ROOM_EXPORT_DATA=buildAdminRoomExport(d);renderStudents(STUDENTS);$('publicDirectoryTools').classList.add('hidden');renderAdminRooms(d);switchView('dashboard');}
 function showPublic(d){
  $('dashboardView').classList.remove('hidden');renderDashboard(d.dashboard);renderRooms(d.rooms||[]);

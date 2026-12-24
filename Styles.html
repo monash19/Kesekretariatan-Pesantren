@@ -39,3 +39,14 @@ button:disabled{opacity:.65;cursor:wait}
 #monitoringView .form-grid{align-items:end}#monitoringView select{min-width:135px}.activity-status{min-width:145px}.align-end{align-items:end}.activity-status{padding:7px;border:1px solid var(--line);border-radius:7px;background:white}
 </style>
 
+
+<style>
+.export-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-top:14px}
+.export-card{border:1px solid #dce5df;border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:10px;background:#fff;min-width:0}
+.export-card h4{margin:0;font-size:15px;color:#173f35}
+.export-card p{margin:0;color:#64736c;line-height:1.55;font-size:13px;flex:1}
+.export-card small{color:#718078;font-size:11px}
+.export-card button{width:100%;margin-top:4px}
+.export-icon{font-size:25px;color:#237a50}
+@media(max-width:720px){.export-grid{grid-template-columns:1fr}}
+</style>

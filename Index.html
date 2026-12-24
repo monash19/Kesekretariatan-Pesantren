@@ -9,6 +9,25 @@
  <div id="notice" class="notice hidden"></div>
 <section id="dashboardView" class="hidden"><div class="welcome"><div><div class="eyebrow light">PUSAT DATA KEPESANTRENAN</div><h2>Selamat datang di Al-Hadi</h2><p>Data terpusat untuk pengelolaan dan perkembangan santri.</p></div></div>
  <article class="panel share-panel" id="viewerSharePanel"><div class="panel-head"><div><h3>Bagikan Akses Viewer</h3><p>Buat tautan baca khusus untuk pengurus divisi dan pengasuh.</p></div></div><label>URL deployment Web App viewer<input id="viewerBaseUrl" placeholder="https://script.google.com/macros/s/...../exec"></label><div class="form-grid"><button type="button" class="primary" id="generateViewerLinks">Buat tautan akses</button><button type="button" class="secondary" id="rotateViewerLinks">Perbarui token tautan</button></div><div id="viewerLinksResult" class="viewer-links hidden"><label>Link Divisi<input id="divisionLink" readonly></label><button type="button" class="secondary" id="copyDivisionLink">Salin link divisi</button><label>Link Pengasuh<input id="guardianLink" readonly></label><button type="button" class="secondary" id="copyGuardianLink">Salin link pengasuh</button></div><p class="form-note">Buat deployment viewer terpisah dengan Execute as: Me. Bagikan tautan ini saja; jangan bagikan Google Sheets database.</p></article>
+ <article class="panel export-panel" id="adminExportPanel">
+  <div class="panel-head"><div><h3>Pusat Ekspor Data</h3><p>Unduh database dan direktori santri untuk kebutuhan administrasi sekretariat.</p></div><span class="tag">Khusus Sekretariat</span></div>
+  <div class="export-grid">
+   <div class="export-card">
+    <div class="export-icon">▤</div><h4>Ekspor Seluruh Database</h4>
+    <p>Seluruh tabel dan kolom database, termasuk data keluarga, identitas, dokumen, riwayat status, alumni, log, dan seluruh rekam monitoring.</p>
+    <small>Excel XLSX · Multi-sheet · Termasuk data sensitif</small>
+    <button type="button" class="primary" id="exportFullDatabase">Unduh Database Lengkap</button>
+   </div>
+   <div class="export-card">
+    <div class="export-icon">♙</div><h4>Ekspor Direktori Santri Aktif</h4>
+    <p>Daftar santri putra dan putri dalam satu workbook, dilengkapi NIS, kontak santri, wali, kompleks, kamar, dan jumlah santri.</p>
+    <small>Excel XLSX · Ringkasan + Putra + Putri</small>
+    <button type="button" class="secondary" id="exportActiveDirectory">Unduh Direktori Santri Aktif</button>
+   </div>
+  </div>
+  <p class="form-note">File Database Lengkap memuat informasi pribadi dan sangat sensitif. Simpan secara aman dan bagikan hanya kepada pihak yang berwenang.</p>
+  <div id="exportStatus" class="notice hidden"></div>
+ </article>
  <div class="stats"><article class="stat"><span>Total Santri</span><strong id="total">0</strong><small>Seluruh data terdaftar</small></article><article class="stat"><span>Santri Aktif</span><strong id="active">0</strong><small id="activePct">Status aktif</small></article><article class="stat"><span>Alumni</span><strong id="alumni">0</strong><small>Arsip alumni</small></article><article class="stat"><span>Calon Santri</span><strong id="candidate">0</strong><small>Menunggu proses</small></article></div>
  <div class="content-grid"><article class="panel"><div class="panel-head"><div><h3>Perkembangan Santri</h3><p>Jumlah santri aktif berdasarkan rekaman setiap bulan</p></div><span class="tag">Rekam bulanan</span></div><div id="trend" class="trend"><div class="empty">Belum ada data.</div></div></article><article class="panel"><div class="panel-head"><div><h3>Komposisi Jenis Kelamin</h3><p>Distribusi santri terdaftar</p></div></div><div class="gender"><div class="donut" id="donut"><div class="donut-inner"><b id="genderTotal">0</b><small>Santri</small></div></div><div class="legend"><div><i class="blue"></i><span>Laki-laki</span><b id="male">0</b></div><div><i class="pink"></i><span>Perempuan</span><b id="female">0</b></div></div></div></article></div>
  <article class="panel"><div class="panel-head"><div><h3>Ringkasan Status</h3><p>Status kepesantrenan saat ini</p></div></div><div class="status-list" id="statusList"></div></article><article class="panel" id="publicMonitoringPanel"><div class="panel-head"><div><h3>Monitoring Keaktifan Santri</h3><p>Rekam bulanan mulai Januari 2027</p></div></div><div id="publicMonitoringSummary"></div></article></section>
