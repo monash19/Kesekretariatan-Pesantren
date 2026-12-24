@@ -129,14 +129,27 @@ function requireAdmin_(token){
   if(email!==ADMIN_EMAIL) throw new Error('Akses ditolak. Silakan buka aplikasi menggunakan akun Google sekretariat yang terdaftar.');
 }
 function getViewerLinksForBase(viewerBaseUrl){
-  const base=String(viewerBaseUrl||'').trim();
+  const base=String(viewerBaseUrl||'').trim().replace(/\/$/,'');
   if(!/^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/exec$/.test(base))
     throw new Error('Masukkan URL deployment VIEWER yang valid (akhiri dengan /exec).');
   const p=PropertiesService.getScriptProperties();
-  const div=base+'?view=divisi&key='+encodeURIComponent(p.getProperty('DIVISI_VIEW_KEY')||'');
-  const peng=base+'?view=pengasuh&key='+encodeURIComponent(p.getProperty('PENGASUH_VIEW_KEY')||'');
-  Logger.log('LINK DIVISI: '+div); Logger.log('LINK PENGASUH: '+peng);
-  return {divisi:div,pengasuh:peng};
+  if(!p.getProperty('DIVISI_VIEW_KEY') || !p.getProperty('PENGASUH_VIEW_KEY'))
+    throw new Error('Token viewer belum tersedia. Jalankan setupDatabase sekali atau periksa konfigurasi token.');
+  p.setProperty('VIEWER_DEPLOYMENT_URL',base);
+  const div=base+'?view=divisi&key='+encodeURIComponent(p.getProperty('DIVISI_VIEW_KEY'));
+  const peng=base+'?view=pengasuh&key='+encodeURIComponent(p.getProperty('PENGASUH_VIEW_KEY'));
+  return {divisi:div,pengasuh:peng,base:base};
+}
+function getSavedViewerBase(){
+  return PropertiesService.getScriptProperties().getProperty('VIEWER_DEPLOYMENT_URL')||'';
+}
+function getSavedViewerLink(role){
+  if(role!=='divisi' && role!=='pengasuh') throw new Error('Jenis tautan tidak dikenali.');
+  const p=PropertiesService.getScriptProperties();
+  const base=p.getProperty('VIEWER_DEPLOYMENT_URL');
+  const key=p.getProperty(role==='divisi'?'DIVISI_VIEW_KEY':'PENGASUH_VIEW_KEY');
+  if(!base || !key) return {configured:false,role:role};
+  return {configured:true,role:role,url:base+'?view='+role+'&key='+encodeURIComponent(key)};
 }
 function getViewerLinks(){
   const base=ScriptApp.getService().getUrl();

@@ -6,7 +6,7 @@ function fail(e){notice(e&&e.message?e.message:String(e),'error');}
 function call(fn,args,ok){const r=google.script.run.withSuccessHandler(ok).withFailureHandler(fail);r[fn](...args);}
 function init(){
  $('year').textContent=new Date().getFullYear();
- if(VIEW==='admin'){$('publicMonitoringPanel').classList.add('hidden');$('monitoringNav').classList.remove('hidden');$('shareDivisionNav').classList.remove('hidden');$('shareGuardianNav').classList.remove('hidden'); $('userName').textContent='Sekretariat';$('userRole').textContent='Akun Google terverifikasi';call('getAdminData',[''],d=>{showAdmin(d);});}
+ if(VIEW==='admin'){$('publicMonitoringPanel').classList.add('hidden');$('monitoringNav').classList.remove('hidden');$('shareDivisionNav').classList.remove('hidden');$('shareGuardianNav').classList.remove('hidden'); $('userName').textContent='Sekretariat';$('userRole').textContent='Akun Google terverifikasi';loadSavedViewerBase();call('getAdminData',[''],d=>{showAdmin(d);});}
  else {$('monitoringNav').classList.add('hidden');$('publicMonitoringPanel').classList.toggle('hidden',VIEW!=='pengasuh');$('shareDivisionNav').classList.add('hidden');$('shareGuardianNav').classList.add('hidden'); $('viewerSharePanel').classList.add('hidden'); $('roomNav').classList.add('hidden'); $('alumniNav').classList.add('hidden'); $('studentNav').classList.remove('hidden');$('userName').textContent=VIEW==='divisi'?'Akses Divisi':'Akses Pengasuh';$('userRole').textContent='Tampilan baca saja';call('getPublicData',[VIEW,VIEW_KEY],data=>{showPublic(data);}); }
  document.querySelectorAll('.nav[data-view]').forEach(b=>b.addEventListener('click',()=>switchView(b.dataset.view)));
 
@@ -28,8 +28,8 @@ function init(){
  $('exportMaleExcel').addEventListener('click',()=>exportDirectoryExcel('L'));
  $('exportFemaleExcel').addEventListener('click',()=>exportDirectoryExcel('P'));
  $('directorySearch').addEventListener('input',filterDirectory);
- $('shareDivisionNav').addEventListener('click',()=>openSharePanel('divisi'));
- $('shareGuardianNav').addEventListener('click',()=>openSharePanel('pengasuh'));
+ $('shareDivisionNav').addEventListener('click',()=>shareViewerLink('divisi'));
+ $('shareGuardianNav').addEventListener('click',()=>shareViewerLink('pengasuh'));
  $('search').addEventListener('input',()=>call('searchStudents',[ADMIN_TOKEN,$('search').value],renderStudents));
 }
 function showAdmin(d){populateMonitorMonths();$('monitorYear').value='2027';refreshMonitoring();const ys=$('alumniYear');if(ys&&ys.options.length===1){const yr=new Date().getFullYear();for(let y=yr;y>=yr-30;y--){const o=document.createElement('option');o.value=String(y);o.textContent=String(y);ys.appendChild(o);}}$('dashboardView').classList.remove('hidden');$('studentsView').classList.add('hidden');renderDashboard(d.dashboard);STUDENTS=d.students;ROOM_OPTIONS=d.rooms||[];renderStudents(STUDENTS);$('publicDirectoryTools').classList.add('hidden');renderAdminRooms(d);switchView('dashboard');}
@@ -169,25 +169,57 @@ function editComplex(id,name,gender,note){const f=$('complexForm');f.elements.id
 function editRoom(id,complexId,name,capacity,status){const f=$('roomForm');f.elements.id.value=id;f.elements.complexId.value=complexId;f.elements.name.value=name;f.elements.capacity.value=capacity;f.elements.status.value=status;switchView('rooms');}
 
 
+function loadSavedViewerBase(){
+ google.script.run.withSuccessHandler(base=>{if(base)$('viewerBaseUrl').value=base;})
+  .withFailureHandler(fail).getSavedViewerBase();
+}
 function generateViewerLinks(){
  const base=$('viewerBaseUrl').value.trim();
- call('getViewerLinksForBase',[base],links=>{
+ const b=$('generateViewerLinks');b.disabled=true;b.textContent='Menyimpan...';
+ google.script.run.withSuccessHandler(links=>{
+  b.disabled=false;b.textContent='Buat tautan akses';
+  $('viewerBaseUrl').value=links.base||base;
   $('divisionLink').value=links.divisi;$('guardianLink').value=links.pengasuh;
   $('viewerLinksResult').classList.remove('hidden');
-  notice('Tautan viewer berhasil dibuat. Pastikan URL yang dimasukkan adalah deployment VIEWER.','success');
- });
+  notice('URL viewer tersimpan. Selanjutnya tombol Bagikan link di sidebar akan langsung menyalin tautan masing-masing.','success');
+ }).withFailureHandler(e=>{b.disabled=false;b.textContent='Buat tautan akses';fail(e);})
+ .getViewerLinksForBase(base);
 }
 function rotateViewerLinks(){
  if(!confirm('Perbarui token? Semua tautan viewer lama akan tidak berlaku.'))return;
  call('rotateViewerKeys',[],()=>{
-  notice('Token viewer diperbarui. Masukkan kembali URL deployment viewer lalu buat tautan baru.','success');
+  notice('Token diperbarui. Klik Buat tautan akses kembali untuk menyegarkan tautan tersimpan.','success');
   $('viewerLinksResult').classList.add('hidden');
  });
 }
-function copyText(value){
- if(!value)return;
- if(navigator.clipboard&&navigator.clipboard.writeText) navigator.clipboard.writeText(value).then(()=>notice('Tautan disalin.','success')).catch(()=>notice('Salin tautan secara manual.','error'));
- else {const el=document.createElement('textarea');el.value=value;document.body.appendChild(el);el.select();document.execCommand('copy');el.remove();notice('Tautan disalin.','success');}
+function openSharePanel(role){
+ switchView('dashboard');
+ const panel=$('viewerSharePanel');panel.classList.remove('hidden');
+ panel.scrollIntoView({behavior:'smooth',block:'center'});
+ notice('Atur URL deployment VIEWER satu kali, lalu klik Buat tautan akses. Setelah tersimpan, tombol sidebar akan langsung menyalin link.','');
+ $('viewerBaseUrl').focus();
+}
+function shareViewerLink(role){
+ const button=role==='divisi'?'shareDivisionNav':'shareGuardianNav';
+ const el=$(button);if(el){el.disabled=true;}
+ google.script.run.withSuccessHandler(result=>{
+  if(el)el.disabled=false;
+  if(!result||!result.configured){openSharePanel(role);return;}
+  copyText(result.url,role==='divisi'?'Link pengurus/divisi berhasil disalin.':'Link pengasuh berhasil disalin.');
+ }).withFailureHandler(e=>{if(el)el.disabled=false;fail(e);}).getSavedViewerLink(role);
+}
+function copyText(value,successMessage){
+ if(!value){notice('Tautan belum tersedia. Atur URL deployment viewer terlebih dahulu.','error');return;}
+ const fallback=()=>{
+  const el=document.createElement('textarea');el.value=value;el.setAttribute('readonly','');
+  el.style.position='fixed';el.style.opacity='0';document.body.appendChild(el);el.select();el.setSelectionRange(0,el.value.length);
+  let ok=false;try{ok=document.execCommand('copy');}catch(e){}
+  el.remove();
+  if(ok)notice(successMessage||'Tautan berhasil disalin.','success');
+  else {notice('Browser tidak mengizinkan salin otomatis. Tautan ditampilkan agar dapat disalin manual.','error');window.prompt('Salin tautan berikut:',value);}
+ };
+ if(navigator.clipboard&&window.isSecureContext){navigator.clipboard.writeText(value).then(()=>notice(successMessage||'Tautan berhasil disalin.','success')).catch(fallback);}
+ else fallback();
 }
 
 let ALUMNI_ROWS=[];
